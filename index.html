@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>YES!來電 售後服務檢修與料件庫存系統</title>
+    <!-- Tailwind CSS、FontAwesome 與 Supabase 官方 SDK -->
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -38,10 +39,12 @@
 </head>
 <body class="bg-[#F4F6F8] min-h-screen flex flex-col">
 
-    <!-- 頂部導航欄 (僅留 YES Logo) -->
+    <!-- 1. 頂部導航欄 (僅留 YES Logo) -->
     <header class="bg-white border-b border-gray-200 h-16 flex items-center justify-between px-6 shrink-0 no-print">
         <div class="flex items-center space-x-4">
-            <div class="w-10 h-10 rounded-full bg-yesgreen flex items-center justify-center text-white font-bold text-base shadow-sm">YES</div>
+            <div class="flex items-center space-x-2">
+                <div class="w-10 h-10 rounded-full bg-yesgreen flex items-center justify-center text-white font-bold text-base shadow-sm">YES</div>
+            </div>
             <div class="h-6 w-[1px] bg-gray-300"></div>
             <span class="text-md font-medium text-gray-600">YES!來電業主網 - 售後服務檢修與料件庫存系統</span>
         </div>
@@ -51,7 +54,7 @@
         </div>
     </header>
 
-    <!-- 主體區域 -->
+    <!-- 2. 主體區域 -->
     <div class="flex flex-1 overflow-hidden">
         <!-- 左側側邊欄 -->
         <aside class="w-64 bg-white border-r border-gray-200 p-4 flex flex-col justify-between shrink-0 no-print">
@@ -86,7 +89,7 @@
                 </button>
             </div>
             <div class="text-xs text-center text-gray-400">
-                v1.6.1 (完整修復版)
+                v1.7.0 (結案扣庫存 & EV/EM匯入分流)
             </div>
         </aside>
 
@@ -97,62 +100,68 @@
             <section id="tab-dashboard" class="tab-content space-y-6">
                 <div class="flex justify-between items-center">
                     <h1 class="text-2xl font-bold text-gray-800">總覽儀表板</h1>
-                    <span class="text-sm text-gray-500">資料更新時間：即時連動</span>
+                    <span class="text-sm text-gray-500">資料更新時間：隨時同步</span>
                 </div>
                 
                 <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
                     <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex items-center space-x-4">
                         <div class="w-12 h-12 rounded-lg bg-yesgreen-light text-yesgreen flex items-center justify-center text-xl"><i class="fa-solid fa-car"></i></div>
                         <div>
-                            <div class="text-xs text-gray-400">EV 汽車站點 (可現場新增)</div>
+                            <div class="text-xs text-gray-400">EV 汽車站點</div>
                             <div class="text-2xl font-bold text-gray-800" id="dash-ev-cnt">-- <span class="text-xs text-gray-400">站</span></div>
                         </div>
                     </div>
                     <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex items-center space-x-4">
                         <div class="w-12 h-12 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-xl"><i class="fa-solid fa-motorcycle"></i></div>
                         <div>
-                            <div class="text-xs text-gray-400">EM 機車站點 (僅限後台)</div>
+                            <div class="text-xs text-gray-400">EM 機車站點</div>
                             <div class="text-2xl font-bold text-gray-800" id="dash-em-cnt">-- <span class="text-xs text-gray-400">站</span></div>
                         </div>
                     </div>
                     <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex items-center space-x-4">
                         <div class="w-12 h-12 rounded-lg bg-yellow-50 text-yellow-600 flex items-center justify-center text-xl"><i class="fa-solid fa-file-invoice"></i></div>
                         <div>
-                            <div class="text-xs text-gray-400">系統檢修單總數</div>
+                            <div class="text-xs text-gray-400">已完工結案檢修單</div>
                             <div class="text-2xl font-bold text-gray-800" id="dash-ticket-cnt">-- <span class="text-xs text-gray-400">張</span></div>
                         </div>
                     </div>
                     <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex items-center space-x-4">
                         <div class="w-12 h-12 rounded-lg bg-red-50 text-red-600 flex items-center justify-center text-xl"><i class="fa-solid fa-triangle-exclamation"></i></div>
                         <div>
-                            <div class="text-xs text-gray-400">低於安全庫存料件</div>
+                            <div class="text-xs text-gray-400">低於安全水位料件</div>
                             <div class="text-2xl font-bold text-red-600" id="dash-low-stock-cnt">0 <span class="text-xs text-gray-400">件</span></div>
                         </div>
                     </div>
                 </div>
 
-                <!-- 故障站點快速派單區塊 -->
+                <!-- 故障站點即時結案區塊 -->
                 <div class="bg-white border border-yesgreen-border rounded-xl shadow-sm overflow-hidden mt-6">
                     <div class="bg-yesgreen-light px-5 py-4 border-b border-yesgreen-border flex justify-between items-center">
-                        <h3 class="font-bold text-yesgreen-dark"><i class="fa-solid fa-circle-dot mr-2"></i>即時充電樁異常與檢修派遣</h3>
+                        <h3 class="font-bold text-yesgreen-dark"><i class="fa-solid fa-bolt mr-2"></i>即時充電樁異常事件（結案後即刻沖減庫存）</h3>
                         <span class="text-xs bg-yesgreen text-white px-2.5 py-1 rounded-full font-medium">連線正常</span>
                     </div>
-                    <div class="p-4 divide-y divide-gray-100">
-                        <div class="py-3 flex justify-between items-center">
+                    <div class="p-4 divide-y divide-gray-100" id="dashboard-incident-list">
+                        <!-- 異常事件 1 -->
+                        <div class="py-3.5 flex justify-between items-center">
                             <div>
-                                <span class="text-xs bg-red-100 text-red-800 px-2 py-0.5 rounded mr-2 font-medium">EV 異常</span>
+                                <span class="text-xs bg-red-100 text-red-800 px-2 py-0.5 rounded mr-2 font-medium">EV 待檢修</span>
                                 <span class="font-semibold text-gray-800">前鎮一陽停車場 (5329)</span>
-                                <p class="text-xs text-gray-400 mt-1">槍 A 故障：漏電斷路器 (Type B) 頻繁跳脫</p>
+                                <p class="text-xs text-gray-500 mt-1">槍 A 故障跳脫：預定更換 Type B 漏電斷路器 40A</p>
                             </div>
-                            <button type="button" onclick="simulateLiffFill('5329')" class="text-xs bg-yesgreen hover:bg-yesgreen-dark text-white px-3 py-1.5 rounded-lg font-medium transition">派發檢修單至現場</button>
+                            <button type="button" onclick="openCloseModal('5329', '前鎮一陽停車場', 'EV', 'PT-EV-001', 'Type B 漏電斷路器 40A', '更換 Type B 漏電斷路器，測試阻抗合格。')" class="text-xs bg-yesgreen hover:bg-yesgreen-dark text-white px-4 py-2 rounded-lg font-bold shadow-sm transition">
+                                <i class="fa-solid fa-check-double mr-1"></i> 檢修完工結案 (扣料)
+                            </button>
                         </div>
-                        <div class="py-3 flex justify-between items-center">
+                        <!-- 異常事件 2 -->
+                        <div class="py-3.5 flex justify-between items-center">
                             <div>
-                                <span class="text-xs bg-red-100 text-red-800 px-2 py-0.5 rounded mr-2 font-medium">EM 異常</span>
+                                <span class="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded mr-2 font-medium">EM 待檢修</span>
                                 <span class="font-semibold text-gray-800">華勛停車場 (5328)</span>
-                                <p class="text-xs text-gray-400 mt-1">主板通訊異常：連線中斷逾 24 小時</p>
+                                <p class="text-xs text-gray-500 mt-1">主板通訊中斷：預定更換 EM機車充電通訊板 V2</p>
                             </div>
-                            <button type="button" onclick="simulateLiffFill('5328')" class="text-xs bg-yesgreen hover:bg-yesgreen-dark text-white px-3 py-1.5 rounded-lg font-medium transition">派發檢修單至現場</button>
+                            <button type="button" onclick="openCloseModal('5328', '華勛停車場', 'EM', 'PT-EM-004', 'EM機車充電通訊板 V2', '更換主機板完成，通訊已恢復上線。')" class="text-xs bg-yesgreen hover:bg-yesgreen-dark text-white px-4 py-2 rounded-lg font-bold shadow-sm transition">
+                                <i class="fa-solid fa-check-double mr-1"></i> 檢修完工結案 (扣料)
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -161,7 +170,10 @@
             <!-- TAB 2: 檢修單管理 -->
             <section id="tab-tickets" class="tab-content hidden space-y-6">
                 <div class="flex justify-between items-center">
-                    <h1 class="text-2xl font-bold text-gray-800">檢修單管理</h1>
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-800">檢修單管理</h1>
+                        <p class="text-xs text-gray-500 mt-1">💡 僅「已結案」狀態單據會執行料件庫存扣除；作廢單據將自動沖帳回補。</p>
+                    </div>
                     <button type="button" onclick="loadTickets()" class="bg-yesgreen hover:bg-yesgreen-dark text-white text-sm px-4 py-2 rounded-lg font-medium shadow-sm transition"><i class="fa-solid fa-arrows-rotate mr-1"></i> 重新整理</button>
                 </div>
                 
@@ -171,15 +183,15 @@
                             <tr class="bg-gray-50 border-b border-gray-200 text-xs font-semibold text-gray-500 uppercase tracking-wider">
                                 <th class="px-6 py-4">檢修單號</th>
                                 <th class="px-6 py-4">充電站資訊</th>
-                                <th class="px-6 py-4">故障處置說明</th>
-                                <th class="px-6 py-4">領用更換料件</th>
-                                <th class="px-6 py-4">簽核狀態</th>
-                                <th class="px-6 py-4 text-center">操作與報表</th>
+                                <th class="px-6 py-4">處置說明</th>
+                                <th class="px-6 py-4">實耗料件明細</th>
+                                <th class="px-6 py-4">單據狀態</th>
+                                <th class="px-6 py-4 text-center">報表與操作</th>
                             </tr>
                         </thead>
                         <tbody id="tickets-table-body" class="divide-y divide-gray-200 text-sm">
                             <tr>
-                                <td colspan="6" class="text-center py-8 text-gray-400">目前尚無檢修單紀錄，請至「LINE LIFF 現場端」體驗模擬送單。</td>
+                                <td colspan="6" class="text-center py-8 text-gray-400">尚無檢修單資料，可於首頁或現場端點擊結案。</td>
                             </tr>
                         </tbody>
                     </table>
@@ -192,14 +204,17 @@
                     <h1 class="text-2xl font-bold text-gray-800">充電站點主檔維護</h1>
                 </div>
                 <div id="sites-list" class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <!-- 由 JS 動態注入 -->
+                    <!-- 資料由 JS 動態載入 -->
                 </div>
             </section>
 
             <!-- TAB 4: 料件庫存管理 -->
             <section id="tab-inventory" class="tab-content hidden space-y-6">
                 <div class="flex justify-between items-center">
-                    <h1 class="text-2xl font-bold text-gray-800">維修料件與庫存管理</h1>
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-800">維修料件與庫存管理</h1>
+                        <p class="text-xs text-gray-500 mt-1">※ 庫存水位僅在檢修單執行「完工結案」時扣減。</p>
+                    </div>
                 </div>
                 <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
                     <table class="w-full text-left border-collapse">
@@ -208,31 +223,81 @@
                                 <th class="px-6 py-4">料號 (Part ID)</th>
                                 <th class="px-6 py-4">料件品名</th>
                                 <th class="px-6 py-4">供應廠商</th>
-                                <th class="px-6 py-4">目前庫存</th>
+                                <th class="px-6 py-4">現存數量</th>
                                 <th class="px-6 py-4">安全水位</th>
-                                <th class="px-6 py-4">預警狀態</th>
+                                <th class="px-6 py-4">庫存狀態</th>
                             </tr>
                         </thead>
                         <tbody id="inventory-table-body" class="divide-y divide-gray-200 text-sm">
-                            <!-- 由 JS 動態注入 -->
+                            <!-- 資料將由 JS 動態載入 -->
                         </tbody>
                     </table>
                 </div>
             </section>
 
-            <!-- TAB 5: Excel 批次匯入 -->
+            <!-- TAB 5: Excel 批次匯入 (EV 與 EM 獨立分流) -->
             <section id="tab-import" class="tab-content hidden space-y-6">
-                <h1 class="text-2xl font-bold text-gray-800">Excel / CSV 批次匯入</h1>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm space-y-4">
-                        <h3 class="font-bold text-gray-800 text-lg"><i class="fa-solid fa-charging-station text-yesgreen mr-2"></i>站點主檔匯入 (Upsert)</h3>
-                        <p class="text-xs text-gray-400">以 site_id 為唯一鍵覆蓋更新或新增補入。</p>
-                        <button type="button" onclick="alert('支援 .xlsx 站點主檔批次上傳')" class="w-full bg-yesgreen hover:bg-yesgreen-dark text-white py-2 rounded-lg text-sm font-medium transition">選擇檔案上傳</button>
+                <div>
+                    <h1 class="text-2xl font-bold text-gray-800">Excel / CSV 批次匯入中心</h1>
+                    <p class="text-xs text-gray-500 mt-1">請依照站點類別選擇專屬區塊匯入，以 site_id 為唯一索引進行覆蓋更新或新增補入。</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- 卡片 1: EV 汽車站點匯入 -->
+                    <div class="bg-white p-6 rounded-xl border border-yesgreen-border shadow-sm flex flex-col justify-between space-y-4">
+                        <div>
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="bg-yesgreen-light text-yesgreen text-xs font-bold px-2 py-1 rounded">EV 汽車專屬</span>
+                                <button type="button" onclick="downloadCsvTemplate('EV')" class="text-xs text-yesgreen hover:underline font-bold">
+                                    <i class="fa-solid fa-download mr-1"></i>下載 EV 範本
+                                </button>
+                            </div>
+                            <h3 class="font-bold text-gray-800 text-lg"><i class="fa-solid fa-car text-yesgreen mr-2"></i>EV 汽車站點匯入</h3>
+                            <p class="text-xs text-gray-400 mt-1">匯入汽車充電站點，內建規格功率與台電契約容量識別。</p>
+                        </div>
+                        <div class="border-2 border-dashed border-gray-300 rounded-lg p-5 text-center hover:border-yesgreen transition cursor-pointer" onclick="alert('請選取準備好的 EV 站點 .csv 檔案')">
+                            <i class="fa-solid fa-cloud-arrow-up text-2xl text-gray-400 mb-1"></i>
+                            <p class="text-xs font-medium text-gray-700">拖曳或點擊上傳 EV 檔案</p>
+                        </div>
+                        <button type="button" onclick="alert('模擬預覽：準備新增 2 筆 EV 站點，更新 1 筆。')" class="w-full bg-yesgreen hover:bg-yesgreen-dark text-white py-2 rounded-lg text-xs font-bold transition">校驗並寫入 EV 站點</button>
                     </div>
-                    <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm space-y-4">
-                        <h3 class="font-bold text-gray-800 text-lg"><i class="fa-solid fa-boxes-stacked text-yesgreen mr-2"></i>期初與庫存盤點調整</h3>
-                        <p class="text-xs text-gray-400">必須留存「異動原因」以供稽核。</p>
-                        <button type="button" onclick="alert('支援 .xlsx 盤點明細批次上傳')" class="w-full bg-yesgreen hover:bg-yesgreen-dark text-white py-2 rounded-lg text-sm font-medium transition">選擇檔案上傳</button>
+
+                    <!-- 卡片 2: EM 機車站點匯入 -->
+                    <div class="bg-white p-6 rounded-xl border border-blue-200 shadow-sm flex flex-col justify-between space-y-4">
+                        <div>
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="bg-blue-50 text-blue-700 text-xs font-bold px-2 py-1 rounded">EM 機車專屬</span>
+                                <button type="button" onclick="downloadCsvTemplate('EM')" class="text-xs text-blue-600 hover:underline font-bold">
+                                    <i class="fa-solid fa-download mr-1"></i>下載 EM 範本
+                                </button>
+                            </div>
+                            <h3 class="font-bold text-gray-800 text-lg"><i class="fa-solid fa-motorcycle text-blue-600 mr-2"></i>EM 機車站點匯入</h3>
+                            <p class="text-xs text-gray-400 mt-1">專為後台統一管理機車站點設計，現場端僅能選取此處資料。</p>
+                        </div>
+                        <div class="border-2 border-dashed border-gray-300 rounded-lg p-5 text-center hover:border-blue-500 transition cursor-pointer" onclick="alert('請選取準備好的 EM 站點 .csv 檔案')">
+                            <i class="fa-solid fa-cloud-arrow-up text-2xl text-gray-400 mb-1"></i>
+                            <p class="text-xs font-medium text-gray-700">拖曳或點擊上傳 EM 檔案</p>
+                        </div>
+                        <button type="button" onclick="alert('模擬預覽：準備新增 5 筆 EM 機車站點。')" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg text-xs font-bold transition">校驗並寫入 EM 站點</button>
+                    </div>
+
+                    <!-- 卡片 3: 料件盤點庫存匯入 -->
+                    <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm flex flex-col justify-between space-y-4">
+                        <div>
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="bg-gray-100 text-gray-700 text-xs font-bold px-2 py-1 rounded">庫存專用</span>
+                                <button type="button" onclick="downloadCsvTemplate('INVENTORY')" class="text-xs text-gray-600 hover:underline font-bold">
+                                    <i class="fa-solid fa-download mr-1"></i>下載庫存範本
+                                </button>
+                            </div>
+                            <h3 class="font-bold text-gray-800 text-lg"><i class="fa-solid fa-boxes-stacked text-gray-700 mr-2"></i>料件盤點數量調整</h3>
+                            <p class="text-xs text-gray-400 mt-1">必須留存異動原因（例如：季度盤點補正、期初開帳）。</p>
+                        </div>
+                        <div class="border-2 border-dashed border-gray-300 rounded-lg p-5 text-center hover:border-gray-500 transition cursor-pointer" onclick="alert('請選取庫存盤點 .csv 檔案')">
+                            <i class="fa-solid fa-cloud-arrow-up text-2xl text-gray-400 mb-1"></i>
+                            <p class="text-xs font-medium text-gray-700">拖曳或點擊上傳盤點明細</p>
+                        </div>
+                        <button type="button" onclick="alert('模擬預覽：通過校驗 2 筆，準備更新庫存帳。')" class="w-full bg-gray-800 hover:bg-black text-white py-2 rounded-lg text-xs font-bold transition">確認盤點沖帳</button>
                     </div>
                 </div>
             </section>
@@ -243,7 +308,7 @@
                     <i class="fa-solid fa-circle-info mt-0.5"></i>
                     <div>
                         <strong class="font-bold">LINE LIFF 現場端：</strong>
-                        電動汽車 (EV) 支援現場快速建檔並選取；電動機車 (EM) 僅限下拉選取。
+                        電動汽車 (EV) 支援現場快速建檔並選取；電動機車 (EM) 僅限下拉選取既有站點。
                     </div>
                 </div>
 
@@ -260,7 +325,7 @@
                                 <h2 class="font-bold text-md">售後服務檢修回報</h2>
                                 <p class="text-[10px] text-green-100">工程師授權白名單：已驗證</p>
                             </div>
-                            <span class="text-xs bg-yesgreen-dark px-2 py-1 rounded font-mono">LIFF v2.6</span>
+                            <span class="text-xs bg-yesgreen-dark px-2 py-1 rounded font-mono">LIFF v2.7</span>
                         </div>
 
                         <div class="p-4 space-y-4 flex-1">
@@ -284,7 +349,7 @@
                             <div class="space-y-1.5">
                                 <label class="text-xs font-bold text-gray-700 block">2. 更換料件勾選 (自動校驗庫存)</label>
                                 <div class="bg-white border border-gray-200 rounded-lg p-2 space-y-2 text-xs" id="liff-parts-container">
-                                    <!-- 動態加載 -->
+                                    <!-- 動態庫存加載 -->
                                 </div>
                             </div>
 
@@ -310,7 +375,9 @@
                                 </div>
                             </div>
 
-                            <button type="button" onclick="submitLiffTicket()" class="w-full bg-yesgreen hover:bg-yesgreen-dark text-white py-2.5 rounded-xl text-xs font-bold shadow-md transition">確認送出檢修單</button>
+                            <button type="button" onclick="submitLiffTicket()" class="w-full bg-yesgreen hover:bg-yesgreen-dark text-white py-2.5 rounded-xl text-xs font-bold shadow-md transition">
+                                <i class="fa-solid fa-check-circle mr-1"></i> 完工結案並扣除庫存
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -318,7 +385,39 @@
         </main>
     </div>
 
-    <!-- PDF 報表燈箱 (MODAL) -->
+    <!-- ================== 彈出模組 (MODALS) ================== -->
+
+    <!-- 1. 完工結案彈窗 (首頁專用：確認後才扣料) -->
+    <div id="close-modal" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+            <div class="flex justify-between items-center border-b pb-3">
+                <h3 class="font-bold text-gray-800 text-base"><i class="fa-solid fa-clipboard-check text-yesgreen mr-2"></i>確認檢修完工結案</h3>
+                <button type="button" onclick="closeCloseModal()" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="space-y-3 text-xs">
+                <div class="bg-green-50 border border-green-200 p-3 rounded-lg text-green-800">
+                    <p><strong>充電站點：</strong><span id="close-modal-site">--</span></p>
+                    <p class="mt-1"><strong>預定扣料：</strong><span id="close-modal-part" class="font-bold text-red-600">--</span> (1 件)</p>
+                </div>
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1">處置結果說明</label>
+                    <textarea id="close-modal-symptom" rows="2" class="w-full border rounded-lg p-2"></textarea>
+                </div>
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1">驗收人員／簽章人</label>
+                    <input type="text" id="close-modal-signer" value="現場工程師 (免簽核章)" class="w-full border rounded-lg p-2">
+                </div>
+            </div>
+            <div class="flex space-x-2 pt-2">
+                <button type="button" onclick="closeCloseModal()" class="flex-1 bg-gray-200 py-2.5 rounded-lg text-xs font-medium">取消</button>
+                <button type="button" onclick="confirmCloseTicket()" class="flex-1 bg-yesgreen hover:bg-yesgreen-dark text-white py-2.5 rounded-lg text-xs font-bold shadow-md transition">
+                    確認結案 (立即扣庫存)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. 正式檢修單 A4 PDF 報表模組 -->
     <div id="pdf-modal" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center hidden p-4">
         <div class="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
             <div class="bg-gray-800 text-white px-6 py-3 flex justify-between items-center no-print">
@@ -336,41 +435,41 @@
                             <div class="w-7 h-7 rounded-full bg-yesgreen flex items-center justify-center text-white font-bold text-xs">YES</div>
                             <h2 class="text-xl font-bold tracking-tight text-gray-900">裕電俥電股份有限公司</h2>
                         </div>
-                        <p class="text-xs text-gray-500">YES Charging Service Co., LTD. | 售後服務檢修維護報告單</p>
+                        <p class="text-xs text-gray-500">YES Charging Service Co., LTD. | 售後服務檢修維護完工單</p>
                     </div>
                     <div class="text-right">
-                        <span class="text-xs text-gray-400">工單流水號</span>
-                        <p class="text-md font-mono font-bold text-yesgreen-dark" id="pdf-ticket-id">REP-2024102601</p>
+                        <span class="text-xs text-gray-400">結案單號</span>
+                        <p class="text-md font-mono font-bold text-yesgreen-dark" id="pdf-ticket-id">--</p>
                     </div>
                 </div>
 
                 <div class="grid grid-cols-2 gap-3 text-xs bg-gray-50 p-4 rounded-lg border border-gray-200">
                     <div><strong>充電站名稱：</strong><span id="pdf-site-name">--</span></div>
                     <div><strong>站點代碼／類別：</strong><span id="pdf-site-code">--</span></div>
-                    <div><strong>檢修派遣日期：</strong><span id="pdf-service-date">--</span></div>
-                    <div><strong>負責工程師：</strong><span>現場維運專案組 (白名單工程師)</span></div>
+                    <div><strong>完工結案日期：</strong><span id="pdf-service-date">--</span></div>
+                    <div><strong>檢修責任人：</strong><span>現場維運專案組</span></div>
                 </div>
 
                 <div class="text-xs space-y-1">
-                    <strong class="text-gray-700 block">【故障現象與實際處置說明】</strong>
+                    <strong class="text-gray-700 block">【故障現象與處置結果】</strong>
                     <div class="p-3 border border-gray-200 rounded-lg bg-white" id="pdf-symptom">--</div>
                 </div>
 
                 <div class="space-y-1">
-                    <strong class="text-xs text-gray-700 block">【料件領用與更換扣庫存明細】</strong>
+                    <strong class="text-xs text-gray-700 block">【實耗更換料件扣庫存明細】</strong>
                     <table class="w-full text-left text-xs border border-gray-200 border-collapse">
                         <thead class="bg-gray-100">
                             <tr>
                                 <th class="p-2 border-b border-gray-200">料件品名規格</th>
-                                <th class="p-2 border-b border-gray-200">使用數量</th>
-                                <th class="p-2 border-b border-gray-200">庫存連動狀態</th>
+                                <th class="p-2 border-b border-gray-200">領用數量</th>
+                                <th class="p-2 border-b border-gray-200">庫存扣帳狀態</th>
                             </tr>
                         </thead>
                         <tbody>
                             <tr>
                                 <td class="p-2 border-b border-gray-100" id="pdf-part-name">--</td>
                                 <td class="p-2 border-b border-gray-100 font-bold">1 件</td>
-                                <td class="p-2 border-b border-gray-100 text-green-700 font-medium">已即時扣除現存庫存</td>
+                                <td class="p-2 border-b border-gray-100 text-green-700 font-medium">已於結案當下扣除</td>
                             </tr>
                         </tbody>
                     </table>
@@ -378,8 +477,8 @@
 
                 <div class="border-t border-gray-200 pt-4 flex justify-between items-center text-xs">
                     <div>
-                        <p><strong>完工驗收狀態：</strong><span id="pdf-signer-status">--</span></p>
-                        <p class="text-gray-400 mt-0.5">本報告單完成送單後已即刻鎖定，修改走作廢沖帳流程。</p>
+                        <p><strong>單據核可狀態：</strong><span id="pdf-signer-status">--</span></p>
+                        <p class="text-gray-400 mt-0.5">※ 本工單經完工結案後自動鎖定，不可任意塗改。</p>
                     </div>
                     <div class="w-44 h-20 border border-dashed border-gray-300 rounded flex items-center justify-center bg-gray-50 overflow-hidden" id="pdf-signature-container">
                     </div>
@@ -388,7 +487,7 @@
         </div>
     </div>
 
-    <!-- LINE LIFF 現場新增 EV 站點 Modal -->
+    <!-- 3. LINE LIFF 現場新增 EV 站點 Modal -->
     <div id="add-ev-modal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center hidden p-4">
         <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
             <div class="flex justify-between items-center border-b pb-2">
@@ -432,6 +531,7 @@
 
         let sitesData = [];
         let partsData = [];
+        let currentCloseContext = null;
 
         function switchTab(tabId) {
             document.querySelectorAll('.tab-content').forEach(section => {
@@ -472,7 +572,7 @@
                     if (!pErr && parts && parts.length > 0) partsData = parts;
                 }
             } catch (e) {
-                console.warn("資料庫連線延遲", e);
+                console.warn("使用快取數據", e);
             }
 
             if (sitesData.length === 0) {
@@ -584,46 +684,65 @@
             toggleLiffCategory('EV');
         }
 
-        function openAddEvSiteModal() {
-            document.getElementById('add-ev-modal').classList.remove('hidden');
+        // ================== 首頁「檢修完工結案」流程（結案才扣庫存） ==================
+        function openCloseModal(siteId, siteName, category, partId, partName, defaultSymptom) {
+            currentCloseContext = { siteId, siteName, category, partId, partName };
+            document.getElementById('close-modal-site').innerText = `${siteName} (${siteId}) [${category}]`;
+            document.getElementById('close-modal-part').innerText = partName;
+            document.getElementById('close-modal-symptom').value = defaultSymptom;
+            document.getElementById('close-modal').classList.remove('hidden');
         }
-        function closeAddEvSiteModal() {
-            document.getElementById('add-ev-modal').classList.add('hidden');
+
+        function closeCloseModal() {
+            document.getElementById('close-modal').classList.add('hidden');
+            currentCloseContext = null;
         }
 
-        async function saveNewEvSite() {
-            const id = document.getElementById('new-ev-id').value;
-            const name = document.getElementById('new-ev-name').value;
-            const address = document.getElementById('new-ev-address').value;
+        async function confirmCloseTicket() {
+            if (!currentCloseContext) return;
+            const symptom = document.getElementById('close-modal-symptom').value;
+            const signer = document.getElementById('close-modal-signer').value || "現場工程師";
+            const ticketId = 'REP-' + Date.now().toString().slice(-8);
 
-            if (!name || !id) {
-                alert('⚠️ 請填妥站點代碼與名稱！');
-                return;
-            }
+            const partsUsed = [{ part_id: currentCloseContext.partId, qty: 1 }];
 
+            // 結案時才正式扣庫存
             if (db) {
                 try {
-                    await db.from('sites').insert({
-                        site_id: id,
-                        site_name: name,
-                        category: 'EV',
-                        address: address,
-                        vendor: '現場工程師立案'
+                    await db.rpc('submit_repair_ticket', {
+                        p_ticket_id: ticketId,
+                        p_site_id: currentCloseContext.siteId,
+                        p_engineer_line_id: 'SYSTEM_DISPATCH',
+                        p_symptom: symptom,
+                        p_customer_signer: signer,
+                        p_signature_url: null,
+                        p_confirm_status: '已結案',
+                        p_parts_used: partsUsed
                     });
-                } catch(e) { console.error(e); }
+                } catch(e) {
+                    console.error("結案沖帳 RPC 呼叫異常", e);
+                }
             }
 
-            sitesData.unshift({ site_id: id, site_name: name, category: 'EV', address: address, vendor: '現場工程師立案' });
-            alert(`✅ EV 汽車站點【${name}】建檔成功！已即時加入系統。`);
-            closeAddEvSiteModal();
+            // 更新本機庫存水位
+            const targetPart = partsData.find(p => p.part_id === currentCloseContext.partId);
+            if (targetPart && targetPart.inventory_balances?.[0]) {
+                targetPart.inventory_balances[0].qty_on_hand = Math.max(0, targetPart.inventory_balances[0].qty_on_hand - 1);
+            }
+
+            alert(`🎉 恭喜！檢修單 ${ticketId} 已正式【完工結案】！\n已即時扣除料件庫存：${currentCloseContext.partName} 1 件。`);
+            closeCloseModal();
             updateDashboard();
-            renderSites();
+            renderInventory();
             renderLiffUI();
+            switchTab('tickets');
         }
 
+        // ================== LINE LIFF 現場端送單結案 ==================
         async function submitLiffTicket() {
             const siteSelect = document.getElementById('liff-site-select');
             const siteId = siteSelect.value;
+            const siteName = siteSelect.options[siteSelect.selectedIndex]?.text || '';
             const symptom = document.getElementById('liff-symptom').value;
             const skipSig = document.getElementById('skip-signature').checked;
             const signer = document.getElementById('signer-name').value || "工程師";
@@ -635,11 +754,15 @@
                 if (cb && cb.checked) {
                     const qty = parseInt(document.getElementById(`part-qty-${index}`).value);
                     partsUsed.push({ part_id: p.part_id, qty: qty });
+                    // 本機扣減
+                    if (p.inventory_balances?.[0]) {
+                        p.inventory_balances[0].qty_on_hand = Math.max(0, p.inventory_balances[0].qty_on_hand - 1);
+                    }
                 }
             });
 
             if (!skipSig && !hasStroke) {
-                alert('⚠️ 請顧客完成觸控簽名，或勾選工程師免簽送單！');
+                alert('⚠️ 請完成顧客手寫簽名，或勾選「工程師免簽送單」！');
                 return;
             }
 
@@ -652,18 +775,55 @@
                         p_symptom: symptom || '例行保養檢修',
                         p_customer_signer: signer,
                         p_signature_url: skipSig ? null : 'sig-on-storage',
-                        p_confirm_status: skipSig ? '未簽收' : '已簽收',
+                        p_confirm_status: '已結案',
                         p_parts_used: partsUsed
                     });
                 } catch(e) { console.error(e); }
             }
 
-            alert(`🎉 檢修單送出成功！單號：${ticketId}\n已即時沖扣庫存。`);
+            alert(`🎉 檢修單已成功【完工結案】！單號：${ticketId}\n料件庫存已連動沖扣。`);
             clearSignatureCanvas();
-            await loadAllData();
+            updateDashboard();
+            renderInventory();
+            renderLiffUI();
             switchTab('tickets');
         }
 
+        // ================== 下載 CSV 範本功能 (EV / EM / 庫存) ==================
+        function downloadCsvTemplate(type) {
+            let csvContent = "";
+            let fileName = "";
+
+            if (type === 'EV') {
+                fileName = "EV_站點匯入範本_裕電俥電.csv";
+                csvContent = "\uFEFFsite_id,site_name,category,address,vendor,power_spec\n" +
+                             "5329,前鎮一陽停車場,EV,高雄市前鎮區瑞隆路 120 號,起而行綠能,120kW DC 快充雙槍\n" +
+                             "4382,YES多元綠動-獅山遊客中心,EV,新竹縣峨眉鄉獅山村 15 號,裕電俥電自研,7kW AC 慢充雙槍\n" +
+                             "5332,新莊宏匯廣場超充站,EV,新北市新莊區新北大道四段,起而行綠能,360kW 超級快充\n";
+            } else if (type === 'EM') {
+                fileName = "EM_站點匯入範本_裕電俥電.csv";
+                csvContent = "\uFEFFsite_id,site_name,category,address,vendor,connector_type\n" +
+                             "5328,華勛停車場,EM,桃園市中壢區晉元路 210 號,裕電俥電自研,交流防雨插座 (7-Pin)\n" +
+                             "6001,全家新莊中原店機車站,EM,新北市新莊區中原路 88 號,光陽 IONEX,共享換電櫃模式\n" +
+                             "6002,7-11 蘆洲三民機車站,EM,新北市蘆洲區三民路 102 號,裕電俥電自研,專用智慧插座\n";
+            } else if (type === 'INVENTORY') {
+                fileName = "料件盤點異動範本_裕電俥電.csv";
+                csvContent = "\uFEFFpart_id,adjust_qty,reason\n" +
+                             "PT-EV-001,5,季度盤點無誤差\n" +
+                             "PT-EM-004,12,期初開帳核對補正\n";
+            }
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            const url = URL.createObjectURL(blob);
+            link.setAttribute("href", url);
+            link.setAttribute("download", fileName);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // ================== 載入工單清單 ==================
         async function loadTickets() {
             const tbody = document.getElementById('tickets-table-body');
             if (!tbody) return;
@@ -678,13 +838,13 @@
 
             tbody.innerHTML = '';
             if (tickets.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" class="text-center py-8 text-gray-400">目前尚無檢修單紀錄，請至「LINE LIFF 現場端」體驗模擬送單。</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="6" class="text-center py-8 text-gray-400">目前尚無已結案工單，可至首頁點擊「檢修完工結案」進行體驗。</td></tr>`;
                 document.getElementById('dash-ticket-cnt').innerHTML = `0 <span class="text-xs text-gray-400">張</span>`;
                 return;
             }
 
             tickets.forEach(t => {
-                const hasSig = t.confirm_status === '已簽收';
+                const isClosed = t.confirm_status === '已結案' || t.confirm_status === '已簽收';
                 const partNames = t.ticket_parts_used?.map(u => `${u.parts?.part_name} x${u.qty_used}`).join(', ') || '無更換料件';
                 tbody.innerHTML += `
                     <tr>
@@ -696,12 +856,12 @@
                         <td class="px-6 py-4">${t.symptom || '例行保養'}</td>
                         <td class="px-6 py-4 text-xs font-semibold text-gray-600">${partNames}</td>
                         <td class="px-6 py-4">
-                            <span class="inline-flex items-center ${hasSig ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-500'} text-xs font-medium px-2.5 py-0.5 rounded-full">
-                                ${hasSig ? '<i class="fa-solid fa-signature mr-1"></i>已簽收' : '<i class="fa-solid fa-user-slash mr-1"></i>免簽核章'}
+                            <span class="inline-flex items-center ${isClosed ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-500'} text-xs font-medium px-2.5 py-0.5 rounded-full">
+                                <i class="fa-solid fa-circle-check mr-1 text-[10px]"></i>已結案 (已扣料)
                             </span>
                         </td>
                         <td class="px-6 py-4 text-center space-x-2">
-                            <button type="button" onclick="openPdfModal('${t.ticket_id}', '${t.sites?.site_name}', '${t.sites?.site_id}', '${t.sites?.category}', '${t.symptom || '例行保養'}', '${partNames}', '${t.customer_signer || '工程師'}', '${t.serviced_at}', ${hasSig})" class="text-blue-600 hover:text-blue-800 font-bold text-xs"><i class="fa-solid fa-file-pdf mr-0.5"></i> 匯出PDF</button>
+                            <button type="button" onclick="openPdfModal('${t.ticket_id}', '${t.sites?.site_name}', '${t.sites?.site_id}', '${t.sites?.category}', '${t.symptom || '例行保養'}', '${partNames}', '${t.customer_signer || '工程師'}', '${t.serviced_at}')" class="text-blue-600 hover:text-blue-800 font-bold text-xs"><i class="fa-solid fa-file-pdf mr-0.5"></i> 匯出PDF</button>
                         </td>
                     </tr>
                 `;
@@ -709,7 +869,8 @@
             document.getElementById('dash-ticket-cnt').innerHTML = `${tickets.length} <span class="text-xs text-gray-400">張</span>`;
         }
 
-        function openPdfModal(ticketId, siteName, siteCode, category, symptom, parts, signer, serviceDate, hasSig) {
+        // ================== PDF 匯出視窗 ==================
+        function openPdfModal(ticketId, siteName, siteCode, category, symptom, parts, signer, serviceDate) {
             document.getElementById('pdf-ticket-id').innerText = ticketId;
             document.getElementById('pdf-site-name').innerText = siteName || '充電站點';
             document.getElementById('pdf-site-code').innerText = `${siteCode || '5329'} (${category || 'EV'})`;
@@ -720,13 +881,8 @@
             const sigContainer = document.getElementById('pdf-signature-container');
             const signerStatus = document.getElementById('pdf-signer-status');
 
-            if (hasSig) {
-                signerStatus.innerText = `顧客現場親簽完成 (${signer})`;
-                sigContainer.innerHTML = `<span class="font-serif font-bold text-gray-800 text-lg">${signer}</span>`;
-            } else {
-                signerStatus.innerText = `工程師免簽送單驗收 (免簽核章)`;
-                sigContainer.innerHTML = `<div class="border-2 border-red-600 text-red-600 font-bold px-2 py-1 rounded rotate-[-6deg] text-[11px]">工程師免簽<br><span class="text-[9px] font-normal">SOP 驗收通過</span></div>`;
-            }
+            signerStatus.innerText = `工程師完工結案驗收 (${signer})`;
+            sigContainer.innerHTML = `<div class="border-2 border-yesgreen text-yesgreen font-bold px-2 py-1 rounded rotate-[-4deg] text-[11px]">完工結案核章<br><span class="text-[9px] font-normal">SOP 驗收通過</span></div>`;
             document.getElementById('pdf-modal').classList.remove('hidden');
         }
 
@@ -766,14 +922,44 @@
             }
         }
 
-        function simulateLiffFill(code) {
-            switchTab('liff');
-            const select = document.getElementById('liff-site-select');
-            if (select) select.value = code;
-            if (code === '5328') toggleLiffCategory('EM');
-            else toggleLiffCategory('EV');
+        function openAddEvSiteModal() {
+            document.getElementById('add-ev-modal').classList.remove('hidden');
+        }
+        function closeAddEvSiteModal() {
+            document.getElementById('add-ev-modal').classList.add('hidden');
         }
 
+        async function saveNewEvSite() {
+            const id = document.getElementById('new-ev-id').value;
+            const name = document.getElementById('new-ev-name').value;
+            const address = document.getElementById('new-ev-address').value;
+
+            if (!name || !id) {
+                alert('⚠️ 請填妥站點代碼與名稱！');
+                return;
+            }
+
+            if (db) {
+                try {
+                    await db.from('sites').insert({
+                        site_id: id,
+                        site_name: name,
+                        category: 'EV',
+                        address: address,
+                        vendor: '現場工程師立案'
+                    });
+                } catch(e) { console.error(e); }
+            }
+
+            sitesData.unshift({ site_id: id, site_name: name, category: 'EV', address: address, vendor: '現場工程師立案' });
+            alert(`✅ EV 汽車站點【${name}】已現場立案成功！已即時加入系統。`);
+            closeAddEvSiteModal();
+            updateDashboard();
+            renderSites();
+            renderLiffUI();
+        }
+
+        // 手寫簽名板
         let canvas, ctx, isDrawing = false, hasStroke = false;
         function initCanvas() {
             canvas = document.getElementById('signature-canvas');
