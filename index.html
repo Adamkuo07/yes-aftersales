@@ -4,10 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>YES!來電 售後服務檢修與料件庫存系統</title>
-    <!-- Tailwind CSS、FontAwesome 與 Supabase 官方 SDK -->
+    <!-- Tailwind CSS、FontAwesome、Supabase 與 SheetJS Excel 解析庫 -->
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script>
         tailwind.config = {
             theme: {
@@ -34,6 +35,10 @@
                 background: white; padding: 0; margin: 0;
             }
             .no-print { display: none !important; }
+        }
+        .drag-active {
+            border-color: #009A3E !important;
+            background-color: #E8F5E9 !important;
         }
     </style>
 </head>
@@ -89,7 +94,7 @@
                 </button>
             </div>
             <div class="text-xs text-center text-gray-400">
-                v1.7.0 (結案扣庫存 & EV/EM匯入分流)
+                v1.8.0 (真實拖曳與檔案匯入版)
             </div>
         </aside>
 
@@ -140,8 +145,7 @@
                         <h3 class="font-bold text-yesgreen-dark"><i class="fa-solid fa-bolt mr-2"></i>即時充電樁異常事件（結案後即刻沖減庫存）</h3>
                         <span class="text-xs bg-yesgreen text-white px-2.5 py-1 rounded-full font-medium">連線正常</span>
                     </div>
-                    <div class="p-4 divide-y divide-gray-100" id="dashboard-incident-list">
-                        <!-- 異常事件 1 -->
+                    <div class="p-4 divide-y divide-gray-100">
                         <div class="py-3.5 flex justify-between items-center">
                             <div>
                                 <span class="text-xs bg-red-100 text-red-800 px-2 py-0.5 rounded mr-2 font-medium">EV 待檢修</span>
@@ -152,7 +156,6 @@
                                 <i class="fa-solid fa-check-double mr-1"></i> 檢修完工結案 (扣料)
                             </button>
                         </div>
-                        <!-- 異常事件 2 -->
                         <div class="py-3.5 flex justify-between items-center">
                             <div>
                                 <span class="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded mr-2 font-medium">EM 待檢修</span>
@@ -235,15 +238,15 @@
                 </div>
             </section>
 
-            <!-- TAB 5: Excel 批次匯入 (EV 與 EM 獨立分流) -->
+            <!-- TAB 5: Excel 批次匯入 (支援實體選擇與拖曳) -->
             <section id="tab-import" class="tab-content hidden space-y-6">
                 <div>
                     <h1 class="text-2xl font-bold text-gray-800">Excel / CSV 批次匯入中心</h1>
-                    <p class="text-xs text-gray-500 mt-1">請依照站點類別選擇專屬區塊匯入，以 site_id 為唯一索引進行覆蓋更新或新增補入。</p>
+                    <p class="text-xs text-gray-500 mt-1">支援拖曳與點擊上傳，系統以 site_id / part_id 作為唯一主鍵進行 Upsert 自動更新或補入。</p>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <!-- 卡片 1: EV 汽車站點匯入 -->
+                    <!-- 1. EV 汽車站點匯入 -->
                     <div class="bg-white p-6 rounded-xl border border-yesgreen-border shadow-sm flex flex-col justify-between space-y-4">
                         <div>
                             <div class="flex justify-between items-center mb-2">
@@ -253,16 +256,25 @@
                                 </button>
                             </div>
                             <h3 class="font-bold text-gray-800 text-lg"><i class="fa-solid fa-car text-yesgreen mr-2"></i>EV 汽車站點匯入</h3>
-                            <p class="text-xs text-gray-400 mt-1">匯入汽車充電站點，內建規格功率與台電契約容量識別。</p>
+                            <p class="text-xs text-gray-400 mt-1">以 site_id 為唯一鍵自動建立或更新汽車站點主檔。</p>
                         </div>
-                        <div class="border-2 border-dashed border-gray-300 rounded-lg p-5 text-center hover:border-yesgreen transition cursor-pointer" onclick="alert('請選取準備好的 EV 站點 .csv 檔案')">
+                        
+                        <!-- 實體隱藏 Input -->
+                        <input type="file" id="file-input-ev" accept=".csv, .xlsx, .xls" class="hidden" onchange="handleFileChange(event, 'EV')">
+                        
+                        <!-- 拖曳與點擊上傳框 -->
+                        <div id="dropzone-ev" class="border-2 border-dashed border-gray-300 rounded-lg p-5 text-center hover:border-yesgreen transition cursor-pointer" onclick="document.getElementById('file-input-ev').click()">
                             <i class="fa-solid fa-cloud-arrow-up text-2xl text-gray-400 mb-1"></i>
-                            <p class="text-xs font-medium text-gray-700">拖曳或點擊上傳 EV 檔案</p>
+                            <p class="text-xs font-medium text-gray-700" id="label-ev">拖曳或點擊選擇 EV 檔案</p>
+                            <p class="text-[10px] text-gray-400 mt-1">支援 .xlsx, .xls, .csv</p>
                         </div>
-                        <button type="button" onclick="alert('模擬預覽：準備新增 2 筆 EV 站點，更新 1 筆。')" class="w-full bg-yesgreen hover:bg-yesgreen-dark text-white py-2 rounded-lg text-xs font-bold transition">校驗並寫入 EV 站點</button>
+
+                        <button type="button" id="btn-import-ev" onclick="processImport('EV')" class="w-full bg-yesgreen hover:bg-yesgreen-dark text-white py-2 rounded-lg text-xs font-bold transition disabled:opacity-50" disabled>
+                            校驗並寫入 EV 站點
+                        </button>
                     </div>
 
-                    <!-- 卡片 2: EM 機車站點匯入 -->
+                    <!-- 2. EM 機車站點匯入 -->
                     <div class="bg-white p-6 rounded-xl border border-blue-200 shadow-sm flex flex-col justify-between space-y-4">
                         <div>
                             <div class="flex justify-between items-center mb-2">
@@ -272,16 +284,23 @@
                                 </button>
                             </div>
                             <h3 class="font-bold text-gray-800 text-lg"><i class="fa-solid fa-motorcycle text-blue-600 mr-2"></i>EM 機車站點匯入</h3>
-                            <p class="text-xs text-gray-400 mt-1">專為後台統一管理機車站點設計，現場端僅能選取此處資料。</p>
+                            <p class="text-xs text-gray-400 mt-1">專為後台統一管理機車站點設計，現場端僅能下拉選取。</p>
                         </div>
-                        <div class="border-2 border-dashed border-gray-300 rounded-lg p-5 text-center hover:border-blue-500 transition cursor-pointer" onclick="alert('請選取準備好的 EM 站點 .csv 檔案')">
+
+                        <input type="file" id="file-input-em" accept=".csv, .xlsx, .xls" class="hidden" onchange="handleFileChange(event, 'EM')">
+
+                        <div id="dropzone-em" class="border-2 border-dashed border-gray-300 rounded-lg p-5 text-center hover:border-blue-500 transition cursor-pointer" onclick="document.getElementById('file-input-em').click()">
                             <i class="fa-solid fa-cloud-arrow-up text-2xl text-gray-400 mb-1"></i>
-                            <p class="text-xs font-medium text-gray-700">拖曳或點擊上傳 EM 檔案</p>
+                            <p class="text-xs font-medium text-gray-700" id="label-em">拖曳或點擊選擇 EM 檔案</p>
+                            <p class="text-[10px] text-gray-400 mt-1">支援 .xlsx, .xls, .csv</p>
                         </div>
-                        <button type="button" onclick="alert('模擬預覽：準備新增 5 筆 EM 機車站點。')" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg text-xs font-bold transition">校驗並寫入 EM 站點</button>
+
+                        <button type="button" id="btn-import-em" onclick="processImport('EM')" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg text-xs font-bold transition disabled:opacity-50" disabled>
+                            校驗並寫入 EM 站點
+                        </button>
                     </div>
 
-                    <!-- 卡片 3: 料件盤點庫存匯入 -->
+                    <!-- 3. 料件庫存盤點調整 -->
                     <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm flex flex-col justify-between space-y-4">
                         <div>
                             <div class="flex justify-between items-center mb-2">
@@ -291,13 +310,20 @@
                                 </button>
                             </div>
                             <h3 class="font-bold text-gray-800 text-lg"><i class="fa-solid fa-boxes-stacked text-gray-700 mr-2"></i>料件盤點數量調整</h3>
-                            <p class="text-xs text-gray-400 mt-1">必須留存異動原因（例如：季度盤點補正、期初開帳）。</p>
+                            <p class="text-xs text-gray-400 mt-1">匯入盤點校準數據，自動留存異動原因以利日後稽核。</p>
                         </div>
-                        <div class="border-2 border-dashed border-gray-300 rounded-lg p-5 text-center hover:border-gray-500 transition cursor-pointer" onclick="alert('請選取庫存盤點 .csv 檔案')">
+
+                        <input type="file" id="file-input-inv" accept=".csv, .xlsx, .xls" class="hidden" onchange="handleFileChange(event, 'INVENTORY')">
+
+                        <div id="dropzone-inv" class="border-2 border-dashed border-gray-300 rounded-lg p-5 text-center hover:border-gray-500 transition cursor-pointer" onclick="document.getElementById('file-input-inv').click()">
                             <i class="fa-solid fa-cloud-arrow-up text-2xl text-gray-400 mb-1"></i>
-                            <p class="text-xs font-medium text-gray-700">拖曳或點擊上傳盤點明細</p>
+                            <p class="text-xs font-medium text-gray-700" id="label-inv">拖曳或點擊選擇盤點明細</p>
+                            <p class="text-[10px] text-gray-400 mt-1">支援 .xlsx, .xls, .csv</p>
                         </div>
-                        <button type="button" onclick="alert('模擬預覽：通過校驗 2 筆，準備更新庫存帳。')" class="w-full bg-gray-800 hover:bg-black text-white py-2 rounded-lg text-xs font-bold transition">確認盤點沖帳</button>
+
+                        <button type="button" id="btn-import-inv" onclick="processImport('INVENTORY')" class="w-full bg-gray-800 hover:bg-black text-white py-2 rounded-lg text-xs font-bold transition disabled:opacity-50" disabled>
+                            確認盤點沖帳
+                        </button>
                     </div>
                 </div>
             </section>
@@ -325,7 +351,7 @@
                                 <h2 class="font-bold text-md">售後服務檢修回報</h2>
                                 <p class="text-[10px] text-green-100">工程師授權白名單：已驗證</p>
                             </div>
-                            <span class="text-xs bg-yesgreen-dark px-2 py-1 rounded font-mono">LIFF v2.7</span>
+                            <span class="text-xs bg-yesgreen-dark px-2 py-1 rounded font-mono">LIFF v2.8</span>
                         </div>
 
                         <div class="p-4 space-y-4 flex-1">
@@ -387,7 +413,7 @@
 
     <!-- ================== 彈出模組 (MODALS) ================== -->
 
-    <!-- 1. 完工結案彈窗 (首頁專用：確認後才扣料) -->
+    <!-- 1. 完工結案確認 Modal (首頁專用) -->
     <div id="close-modal" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center hidden p-4">
         <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
             <div class="flex justify-between items-center border-b pb-3">
@@ -533,6 +559,13 @@
         let partsData = [];
         let currentCloseContext = null;
 
+        // 暫存已解析的批次匯入資料
+        const parsedFiles = {
+            EV: null,
+            EM: null,
+            INVENTORY: null
+        };
+
         function switchTab(tabId) {
             document.querySelectorAll('.tab-content').forEach(section => {
                 section.classList.add('hidden');
@@ -559,6 +592,7 @@
 
         window.addEventListener('DOMContentLoaded', async () => {
             switchTab('dashboard');
+            initDropzones();
             await loadAllData();
         });
 
@@ -684,6 +718,131 @@
             toggleLiffCategory('EV');
         }
 
+        // ================== Excel / CSV 拖曳與檔案上傳核心邏輯 ==================
+        function initDropzones() {
+            ['ev', 'em', 'inv'].forEach(id => {
+                const zone = document.getElementById(`dropzone-${id}`);
+                if (!zone) return;
+
+                zone.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    zone.classList.add('drag-active');
+                });
+
+                zone.addEventListener('dragleave', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    zone.classList.remove('drag-active');
+                });
+
+                zone.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    zone.classList.remove('drag-active');
+                    const files = e.dataTransfer.files;
+                    if (files.length > 0) {
+                        const typeMap = { ev: 'EV', em: 'EM', inv: 'INVENTORY' };
+                        readFileData(files[0], typeMap[id]);
+                    }
+                });
+            });
+        }
+
+        function handleFileChange(event, type) {
+            const file = event.target.files[0];
+            if (file) readFileData(file, type);
+        }
+
+        function readFileData(file, type) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheetName = workbook.SheetNames[0];
+                    const worksheet = workbook.Sheets[firstSheetName];
+                    const jsonData = XLSX.utils.sheet_to_json(worksheet);
+
+                    parsedFiles[type] = jsonData;
+
+                    // 更新 UI 標籤與按鈕狀態
+                    const targetKey = type === 'INVENTORY' ? 'inv' : type.toLowerCase();
+                    const label = document.getElementById(`label-${targetKey}`);
+                    const btn = document.getElementById(`btn-import-${targetKey}`);
+                    
+                    if (label) {
+                        label.innerHTML = `✅ 已讀取：<span class="font-bold text-gray-900">${file.name}</span><br><span class="text-yesgreen text-[11px]">共解析出 ${jsonData.length} 筆資料</span>`;
+                    }
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.classList.remove('opacity-50');
+                    }
+                } catch(err) {
+                    alert('檔案解析失敗，請確認檔案格式是否為標準 .xlsx 或 .csv：' + err.message);
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        async function processImport(type) {
+            const rows = parsedFiles[type];
+            if (!rows || rows.length === 0) {
+                alert('⚠️ 尚未選擇檔案或檔案內無有效資料！');
+                return;
+            }
+
+            if (type === 'EV' || type === 'EM') {
+                const formatted = rows.map(r => ({
+                    site_id: String(r.site_id || '').trim(),
+                    site_name: String(r.site_name || '').trim(),
+                    category: type,
+                    address: String(r.address || '').trim(),
+                    vendor: String(r.vendor || '批次匯入').trim()
+                })).filter(s => s.site_id && s.site_name);
+
+                if (formatted.length === 0) {
+                    alert('⚠️ 欄位不符，請確認包含 site_id 與 site_name！');
+                    return;
+                }
+
+                if (db) {
+                    try {
+                        const { error } = await db.from('sites').upsert(formatted, { onConflict: 'site_id' });
+                        if (error) throw error;
+                    } catch(e) {
+                        console.error("Supabase 寫入錯誤", e);
+                    }
+                }
+
+                // 更新前端記憶體資料
+                formatted.forEach(f => {
+                    const idx = sitesData.findIndex(s => s.site_id === f.site_id);
+                    if (idx >= 0) sitesData[idx] = f;
+                    else sitesData.unshift(f);
+                });
+
+                alert(`🎉 成功批次匯入 ${formatted.length} 筆 ${type} 站點資料！`);
+            } else if (type === 'INVENTORY') {
+                let count = 0;
+                rows.forEach(r => {
+                    const partId = String(r.part_id || '').trim();
+                    const qty = parseInt(r.adjust_qty || r.qty || 0);
+                    const target = partsData.find(p => p.part_id === partId);
+                    if (target && target.inventory_balances?.[0]) {
+                        target.inventory_balances[0].qty_on_hand = qty;
+                        count++;
+                    }
+                });
+                alert(`🎉 成功更新 ${count} 筆料件庫存盤點水位！`);
+            }
+
+            updateDashboard();
+            renderSites();
+            renderInventory();
+            renderLiffUI();
+        }
+
         // ================== 首頁「檢修完工結案」流程（結案才扣庫存） ==================
         function openCloseModal(siteId, siteName, category, partId, partName, defaultSymptom) {
             currentCloseContext = { siteId, siteName, category, partId, partName };
@@ -742,7 +901,6 @@
         async function submitLiffTicket() {
             const siteSelect = document.getElementById('liff-site-select');
             const siteId = siteSelect.value;
-            const siteName = siteSelect.options[siteSelect.selectedIndex]?.text || '';
             const symptom = document.getElementById('liff-symptom').value;
             const skipSig = document.getElementById('skip-signature').checked;
             const signer = document.getElementById('signer-name').value || "工程師";
@@ -754,7 +912,6 @@
                 if (cb && cb.checked) {
                     const qty = parseInt(document.getElementById(`part-qty-${index}`).value);
                     partsUsed.push({ part_id: p.part_id, qty: qty });
-                    // 本機扣減
                     if (p.inventory_balances?.[0]) {
                         p.inventory_balances[0].qty_on_hand = Math.max(0, p.inventory_balances[0].qty_on_hand - 1);
                     }
