@@ -827,8 +827,105 @@
             }
         }
 		
-		        // =========================================================================
-        // 【登入成功提取 LINE Profile 與權限驗證】
+// =========================================================================
+// 【登入成功處理：直接將 ID 寫入畫面，完全不依賴彈窗】
+// =========================================================================
+async function handleLiffLoginSuccess() {
+    try {
+        const profile = await liff.getProfile();
+        currentUserProfile = {
+            userId: profile.userId,
+            displayName: profile.displayName,
+            pictureUrl: profile.pictureUrl
+        };
+
+        // 🌟 核心：直接把 User ID 寫進螢幕頂端的黃色橫條中
+        const idDisplay = document.getElementById('display-user-id');
+        if (idDisplay) {
+            idDisplay.innerText = profile.userId;
+        }
+
+        // 更新頂部使用者頭像與角色 UI
+        updateUserProfileUI();
+
+        // 執行 Supabase 權限驗證
+        if (typeof checkUserPermission === 'function') {
+            await checkUserPermission(profile.userId);
+        }
+
+        // 執行原本的 App 畫面初始化
+        if (typeof initApp === 'function') await initApp();
+
+    } catch (err) {
+        console.error("❌ 讀取 LINE Profile 失敗：", err);
+        const idDisplay = document.getElementById('display-user-id');
+        if (idDisplay) idDisplay.innerText = "讀取失敗: " + err;
+        updateUserProfileUI();
+        if (typeof initApp === 'function') await initApp();
+    }
+}
+
+// 輔助函式：更新頂部使用者資訊 UI
+function updateUserProfileUI() {
+    const avatar = document.getElementById('user-avatar');
+    const nameSpan = document.getElementById('user-name');
+    const roleTag = document.getElementById('user-role-tag');
+
+    if (!avatar || !nameSpan || !roleTag) return;
+
+    if (currentUserProfile) {
+        if (currentUserProfile.pictureUrl) avatar.src = currentUserProfile.pictureUrl;
+        nameSpan.innerText = currentUserProfile.displayName || "LINE 使用者";
+        roleTag.innerText = currentUserRole;
+
+        if (currentUserRole === 'admin') {
+            roleTag.className = "text-[10px] bg-red-500 text-white px-1.5 py-0.5 rounded-full font-bold";
+        } else if (currentUserRole === 'engineer') {
+            roleTag.className = "text-[10px] bg-green-600 text-white px-1.5 py-0.5 rounded-full font-bold";
+        } else {
+            roleTag.className = "text-[10px] bg-gray-500 text-white px-1.5 py-0.5 rounded-full font-bold";
+        }
+    }
+}
+
+               // =========================================================================
+        // 【LINE LIFF 初始化、本機防卡死與白名單權限邏輯 (乾淨最終版)】
+        // =========================================================================
+        async function initLiff() {
+            const YOUR_LIFF_ID = "2013518130-JJUgrSVD"; // 👈 您的實體 liffId
+
+            const isLocalhost = window.location.hostname === 'localhost' || 
+                                window.location.hostname === '127.0.0.1' || 
+                                window.location.protocol === 'file:';
+                                
+            if (isLocalhost) {
+                console.log("⚡ 偵測到本機開發環境：啟動模擬登入模式");
+                currentUserProfile = {
+                    userId: "U_DEBUG_MOCK_USER_ADAM",
+                    displayName: "本機測試員 (Adam)",
+                    pictureUrl: "https://placekitten.com/100/100"
+                };
+                currentUserRole = 'admin';
+                if (typeof initApp === 'function') await initApp(); 
+                return;
+            }
+
+            try {
+                await liff.init({ liffId: YOUR_LIFF_ID });
+                if (!liff.isLoggedIn()) {
+                    liff.login();
+                } else {
+                    await handleLiffLoginSuccess();
+                }
+            } catch (error) {
+                alert("❌ LIFF 啟動失敗！\n" + (error.message || JSON.stringify(error)));
+                console.error("❌ LIFF 初始化失敗：", error);
+                if (typeof initApp === 'function') await initApp();
+            }
+        }
+
+        // =========================================================================
+        // 【登入成功處理：單一正確版，附帶強制獲取 ID 彈窗】
         // =========================================================================
         async function handleLiffLoginSuccess() {
             try {
@@ -839,29 +936,33 @@
                     pictureUrl: profile.pictureUrl
                 };
 
-                // 🚨 【強制彈窗】使用 prompt 讓您可以直接長按全選、複製 User ID！
-                window.prompt("🎉 成功取得身分！請長按下方全選並複製您的 User ID：", profile.userId);
+                // 🌟 直接印在畫面頂端，防止手機阻擋彈窗
+                const idDisplay = document.getElementById('display-user-id');
+                if (idDisplay) {
+                    idDisplay.innerText = profile.userId;
+                }
 
-                // 執行 Supabase 權限驗證
+                // 🌟 雙重保險：強制彈窗讓您可以直接複製
+                window.prompt("🎉 成功取得身分！請長按複製您的 User ID：", profile.userId);
+
+                updateUserProfileUI();
+
                 if (typeof checkUserPermission === 'function') {
                     await checkUserPermission(profile.userId);
                 }
 
-                // 立即更新頂部大頭貼、姓名與角色 UI
-                updateUserProfileUI();
-
-                // 執行原本的 App 畫面初始化
                 if (typeof initApp === 'function') await initApp();
-
             } catch (err) {
-                alert("❌ 讀取 LINE Profile 失敗：" + err);
                 console.error("❌ 讀取 LINE Profile 失敗：", err);
+                const idDisplay = document.getElementById('display-user-id');
+                if (idDisplay) idDisplay.innerText = "讀取失敗: " + err;
+                updateUserProfileUI();
                 if (typeof initApp === 'function') await initApp();
             }
         }
 
         // =========================================================================
-        // 輔助函式：更新頂部使用者資訊 UI (加入點擊再次查看 ID 功能)
+        // 輔助函式：更新頂部使用者資訊 UI
         // =========================================================================
         function updateUserProfileUI() {
             const avatar = document.getElementById('user-avatar');
@@ -876,14 +977,14 @@
                 roleTag.innerText = currentUserRole;
 
                 if (currentUserRole === 'admin') {
-                    roleTag.className = "text-[10px] bg-red-500 text-white px-1.5 py-0.2 rounded-full font-bold cursor-pointer";
+                    roleTag.className = "text-[10px] bg-red-500 text-white px-1.5 py-0.5 rounded-full font-bold cursor-pointer";
                 } else if (currentUserRole === 'engineer') {
-                    roleTag.className = "text-[10px] bg-green-600 text-white px-1.5 py-0.2 rounded-full font-bold cursor-pointer";
+                    roleTag.className = "text-[10px] bg-green-600 text-white px-1.5 py-0.5 rounded-full font-bold cursor-pointer";
                 } else {
-                    roleTag.className = "text-[10px] bg-gray-500 text-white px-1.5 py-0.2 rounded-full cursor-pointer";
+                    roleTag.className = "text-[10px] bg-gray-500 text-white px-1.5 py-0.5 rounded-full font-bold cursor-pointer";
                 }
 
-                // 💡 隱藏功能：點擊右上角的 guest/admin 標籤，可以隨時再次叫出 User ID
+                // 💡 點擊身分標籤，可以隨時再次叫出 User ID
                 roleTag.onclick = function() {
                     window.prompt("您的 LINE User ID：", currentUserProfile.userId);
                 };
@@ -915,42 +1016,6 @@
             }
         }
 
-        async function handleLiffLoginSuccess() {
-            try {
-                const profile = await liff.getProfile();
-                currentUserProfile = {
-                    userId: profile.userId,
-                    displayName: profile.displayName,
-                    pictureUrl: profile.pictureUrl
-                };
-                await checkUserPermission(profile.userId);
-                if (typeof initApp === 'function') await initApp();
-            } catch (err) {
-                console.error("❌ 讀取 LINE Profile 失敗：", err);
-                if (typeof initApp === 'function') await initApp();
-            }
-        }
-
-        async function checkUserPermission(lineUserId) {
-            if (!db) { currentUserRole = 'guest'; return; }
-            try {
-                const { data, error } = await db
-                    .from('engineers_whitelist')
-                    .select('role, name')
-                    .eq('line_user_id', lineUserId)
-                    .single();
-
-                if (error || !data) {
-                    currentUserRole = 'guest';
-                    console.log("⚠️ 訪客模式 (唯讀)");
-                    return;
-                }
-                currentUserRole = data.role;
-                console.log(`✔ 白名單認證成功：${data.name} [${currentUserRole}]`);
-            } catch (err) {
-                currentUserRole = 'guest';
-            }
-        }
 
         const parsedFiles = { EV: null, EM: null, INVENTORY: null };
 
