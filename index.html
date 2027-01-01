@@ -21,25 +21,14 @@
         .input-box { border: 1px solid #D1D5DB; border-radius: 0.5rem; padding: 0.375rem 0.625rem; font-size: 0.75rem; width: 100%; outline: none; }
         .input-box:focus { border-color: #009A3E; ring: 1px solid #009A3E; }
         
-        /* A4 實體列印規格：寬度滿版，高度嚴格鎖定於 A4 上半部 (約 138mm) */
-        /* A4 實體列印規格：強制脫離 Modal 寬度綁架，橫向 100% 滿版，高度精準鎖定 A4 上半部 (138mm) */
+        /* A4 實體列印規格：穿透擊碎 Modal max-w 限制，強制橫向滿版並鎖定 A4 上半部 (138mm) */
         @media print {
             @page {
                 size: A4 portrait;
-                margin: 8mm 10mm; /* 左右邊距各 10mm，A4 210mm - 20mm = 190mm 滿版可印範圍 */
+                margin: 8mm 10mm; /* A4 210mm - 20mm = 190mm 滿版列印寬度 */
             }
-
-            /* 隱藏所有無關元素 */
-            body * { 
-                visibility: hidden; 
-            }
-
-            /* 解除外層所有 fixed、flex 與寬度限制 */
-            #pdf-modal, 
-            #pdf-modal * { 
-                visibility: visible !important; 
-            }
-
+            body * { visibility: hidden; }
+            #pdf-modal, #pdf-modal * { visibility: visible !important; }
             #pdf-modal {
                 position: absolute !important;
                 left: 0 !important;
@@ -47,12 +36,11 @@
                 width: 100% !important;
                 margin: 0 !important;
                 padding: 0 !important;
-                background: transparent !important;
+                background: white !important;
                 display: block !important;
                 transform: none !important;
             }
-
-            /* 關鍵：擊碎內部 max-w-2xl 與外層背景包裹層限制 */
+            /* 關鍵：解除 Tailwind Modal 內部 max-w-2xl 的尺寸限制 */
             #pdf-modal > div,
             #pdf-modal > div > div {
                 max-width: 100% !important;
@@ -63,9 +51,8 @@
                 border: none !important;
                 box-shadow: none !important;
                 display: block !important;
+                border-radius: 0 !important;
             }
-
-            /* 鎖定 A4 上半部滿版工單：寬度 100% (即 190mm)，高度鎖定 138mm */
             #pdf-sheet {
                 display: flex !important;
                 flex-direction: column !important;
@@ -84,35 +71,19 @@
                 page-break-inside: avoid !important;
                 background: white !important;
             }
-
-            /* 放大字體與適當行高，確保橫向撐滿後字體大器易讀 */
             #pdf-sheet h2 { 
-                font-size: 19pt !important; 
+                font-size: 18pt !important; 
                 font-weight: 800 !important;
                 line-height: 1.2 !important; 
             }
-            #pdf-sheet p, 
-            #pdf-sheet div, 
-            #pdf-sheet span, 
-            #pdf-sheet strong { 
+            #pdf-sheet p, #pdf-sheet div, #pdf-sheet span, #pdf-sheet strong { 
                 font-size: 11.5pt !important; 
                 line-height: 1.4 !important; 
             }
-            #pdf-sheet .text-\[10px\], 
-            #pdf-sheet .text-\[11px\] { 
+            #pdf-sheet .text-\[10px\], #pdf-sheet .text-\[11px\] { 
                 font-size: 9.5pt !important; 
             }
-
-            /* 列印時隱藏控制按鈕與頂部工具列 */
-            .no-print { 
-                display: none !important; 
-            }
-        }
-
             .no-print { display: none !important; }
-            #pdf-sheet h2 { font-size: 18pt !important; line-height: 1.2 !important; }
-            #pdf-sheet p, #pdf-sheet div, #pdf-sheet span, #pdf-sheet strong { font-size: 11pt !important; line-height: 1.35 !important; }
-            #pdf-sheet .text-\[10px\], #pdf-sheet .text-\[11px\] { font-size: 9.5pt !important; }
         }
     </style>
 </head>
@@ -163,7 +134,7 @@
                     <i class="fa-solid fa-mobile-screen-button w-4 text-center"></i><span class="sidebar-text">LINE 現場回報端</span>
                 </button>
             </div>
-            <div class="text-[10px] text-center text-gray-400 sidebar-text">v2.3 旗艦修復版</div>
+            <div class="text-[10px] text-center text-gray-400 sidebar-text">v2.4 滿版旗艦版</div>
         </aside>
 
         <!-- 主要內容區 -->
@@ -349,7 +320,7 @@
                 <div class="max-w-md mx-auto bg-white border border-gray-200 rounded-2xl shadow-lg p-4 space-y-3 text-xs">
                     <div class="bg-[#009A3E] text-white p-2.5 rounded-xl flex justify-between items-center">
                         <div><h2 class="font-bold text-xs">售後檢修回報 (LINE LIFF)</h2><p class="text-[10px] text-green-100">白名單工程師授權連線</p></div>
-                        <span class="bg-[#007A30] px-2 py-0.5 rounded text-[10px]">LIFF v2.3</span>
+                        <span class="bg-[#007A30] px-2 py-0.5 rounded text-[10px]">LIFF v2.4</span>
                     </div>
 
                     <div class="space-y-1.5">
@@ -554,7 +525,7 @@
         </div>
     </div>
 
-    <!-- 5. 庫存調整 Modal (升級：Delta 相對增減量、四大類型與動態試算) -->
+    <!-- 5. 庫存調整 Modal -->
     <div id="adjust-stock-modal" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center hidden p-4">
         <div class="bg-white rounded-2xl max-w-sm w-full p-4 space-y-2.5 shadow-2xl text-xs">
             <div class="flex justify-between items-center border-b pb-2">
@@ -590,7 +561,7 @@
         </div>
     </div>
 
-    <!-- 6. 料件異動查詢 Modal (升級：工單與手動日誌全紀錄聯集合併) -->
+    <!-- 6. 料件異動查詢 Modal -->
     <div id="part-flow-modal" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center hidden p-4">
         <div class="bg-white rounded-2xl max-w-lg w-full p-4 space-y-2.5 shadow-2xl text-xs max-h-[85vh] flex flex-col">
             <div class="flex justify-between items-center border-b pb-2 shrink-0">
@@ -673,7 +644,7 @@
         </div>
     </div>
 
-    <!-- 8. 快速新增充電站點 Modal (設備廠商已對齊) -->
+    <!-- 8. 快速新增充電站點 Modal -->
     <div id="add-site-modal" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center hidden p-4">
         <div class="bg-white rounded-2xl max-w-sm w-full p-4 space-y-3 shadow-2xl text-xs">
             <div class="flex justify-between items-center border-b pb-2">
@@ -731,7 +702,7 @@
         </div>
     </div>
 
-    <!-- 10. 正式 A4 完工簽認單 (精準符合 A4 上半部滿版格式，核章擺正) -->
+    <!-- 10. 正式 A4 完工簽認單 -->
     <div id="pdf-modal" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center hidden p-4">
         <div class="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
             <div class="bg-gray-800 text-white px-4 py-2.5 flex justify-between items-center no-print">
@@ -770,7 +741,7 @@
                         <div class="p-2.5 border rounded-lg bg-white font-semibold text-[#007A30] text-xs" id="pdf-part-name">--</div>
                     </div>
 
-                    <!-- 擺正無斜角、實體線條外框核章區 -->
+                    <!-- 擺正無斜角核章區 -->
                     <div class="border-t-2 border-gray-200 pt-2.5 flex justify-between items-center text-xs">
                         <div>
                             <strong>驗收狀態：</strong><span id="pdf-signer-status" class="font-bold text-blue-700">--</span>
@@ -801,7 +772,7 @@
         let liffCart = [];
         const parsedFiles = { EV: null, EM: null, INVENTORY: null };
 
-        /* 側邊選單響應式切換 */
+        /* 側邊選單切換 */
         function toggleSidebar(forceState) {
             const sidebar = document.getElementById('main-sidebar');
             const backdrop = document.getElementById('sidebar-backdrop');
@@ -819,7 +790,7 @@
             }
         }
 
-        /* 搜尋框與清除 X */
+        /* 搜尋框處理 */
         function handleSearchClearBtn(inputId, clearBtnId, callback) {
             const val = document.getElementById(inputId)?.value || '';
             const btn = document.getElementById(clearBtnId);
@@ -866,7 +837,7 @@
             localStorage.setItem('yes_p_data', JSON.stringify(partsData));
         }
 
-        /* 本機手動日誌推入核心 (yes_stock_logs) */
+        /* 手動庫存異動日誌記錄核心 */
         function addStockLog({ part_id, part_name, type, delta, after_qty, reason }) {
             try {
                 const logs = JSON.parse(localStorage.getItem('yes_stock_logs') || '[]');
@@ -883,11 +854,11 @@
                 if (logs.length > 500) logs.length = 500;
                 localStorage.setItem('yes_stock_logs', JSON.stringify(logs));
             } catch(e) {
-                console.error("寫入手動庫存調整日誌失敗", e);
+                console.error("寫入日誌失敗", e);
             }
         }
 
-        /* 核心防護：記憶體庫存安全賦值 (防範 qty_on_hand 未定義造成崩潰) */
+        /* 記憶體庫存安全賦值 (防範 qty_on_hand 未定義造成崩潰) */
         function setPartStockInMemory(partId, qty) {
             const p = partsData.find(item => item.part_id === partId);
             if (p) {
@@ -1204,7 +1175,7 @@
             alert(`✅ 檢修單 ${tid} 已成功修改儲存！`);
         }
 
-        // 3. 充電站點維護 (免分 EV/EM，搜尋後才顯現，設備廠商統一)
+        // 3. 充電站點維護
         function renderSites() {
             const box = document.getElementById('sites-list');
             if (!box) return;
@@ -1248,7 +1219,6 @@
             }).join('');
         }
 
-        /* 快速新增充電站點 Modal (補回功能) */
         function openAddSiteModal() {
             const form = document.getElementById('add-site-form');
             if (form) form.reset();
@@ -1524,7 +1494,7 @@
             renderLiffUI();
         }
 
-        // 庫存調整彈窗控制 (升級：相對增減 Delta 量 + 預覽計算)
+        // 庫存調整邏輯 (相對增減 Delta 量 + 預覽試算)
         function openAdjustStockModal(partId) {
             const p = partsData.find(item => item.part_id === partId);
             if (!p) return;
@@ -1585,11 +1555,9 @@
                 const ok = await safeSetInventory(currentAdjustPartId, newQty, p?.part_name || '', p?.category || '');
                 if (!ok) return;
 
-                // 安全賦值記憶體，防範 undefined 崩潰
                 setPartStockInMemory(currentAdjustPartId, newQty);
                 syncToLocalStorage();
 
-                // 同步寫入 LocalStorage 手動日誌 (yes_stock_logs)
                 addStockLog({
                     part_id: currentAdjustPartId,
                     part_name: p?.part_name || currentAdjustPartId,
@@ -1612,7 +1580,7 @@
             }
         }
 
-        // 異動查詢 (升級：聯集合併工單更換耗損與手動日誌，依時間新到舊排序)
+        // 異動查詢 (聯集合併工單耗損與手動日誌)
         function openPartFlowModal(partId) {
             const p = partsData.find(item => item.part_id === partId);
             if (!p) return;
@@ -1624,7 +1592,7 @@
             
             const records = [];
 
-            // 1. 檢修單實際耗損紀錄 (來自 ticketsData)
+            // 1. 工單更換耗損紀錄
             ticketsData.forEach(t => {
                 t.ticket_parts_used?.forEach(u => {
                     if (u.part_id === partId) {
@@ -1641,7 +1609,7 @@
                 });
             });
 
-            // 2. 本機手動庫存調整日誌 (來自 LocalStorage yes_stock_logs)
+            // 2. 本機手動庫存調整日誌
             let logs = [];
             try {
                 logs = JSON.parse(localStorage.getItem('yes_stock_logs') || '[]');
@@ -1660,7 +1628,7 @@
                 });
             });
 
-            // 聯集合併並依時間由新至舊排序
+            // 依日期時間由新至舊排序
             records.sort((a, b) => b.rawDate - a.rawDate);
 
             if (records.length === 0) {
@@ -1686,7 +1654,7 @@
         function closePartFlowModal() { document.getElementById('part-flow-modal').classList.add('hidden'); }
         function promptAdjustFromFlow() { const pid = currentAdjustPartId; closePartFlowModal(); openAdjustStockModal(pid); }
 
-        // 6. 完工結案沖減庫存 (同步寫入手動日誌備援)
+        // 6. 完工結案沖減庫存
         function openCloseModal(siteId, siteName, cat, partId, partName, symptom, ticketId) {
             currentCloseContext = { siteId, partId, ticketId };
             document.getElementById('close-modal-site').innerText = `${siteName} (${siteId})`;
@@ -1709,7 +1677,6 @@
                 setPartStockInMemory(currentCloseContext.partId, newBal);
                 await safeSetInventory(currentCloseContext.partId, newBal, p?.part_name || '', p?.category || '');
                 
-                // 同步寫入手動異動日誌
                 addStockLog({
                     part_id: currentCloseContext.partId,
                     part_name: p?.part_name || currentCloseContext.partId,
@@ -1809,7 +1776,6 @@
                 setPartStockInMemory(item.part_id, newQty);
                 await safeSetInventory(item.part_id, newQty, item.part_name, p?.category || '');
                 
-                // 同步寫入手動異動日誌
                 addStockLog({
                     part_id: item.part_id,
                     part_name: item.part_name,
@@ -1848,7 +1814,7 @@
             switchTab('tickets');
         }
 
-        // 8. A4 PDF 預覽 (上半部滿版格式渲染)
+        // 8. A4 PDF 預覽
         function openPdfModal(id, site, code, cat, sym, parts, signer, date) {
             document.getElementById('pdf-ticket-id').innerText = id;
             document.getElementById('pdf-site-name').innerText = site;
@@ -1941,7 +1907,7 @@
             link.download = name; link.click();
         }
 
-        // 觸控手寫簽名板 (防飄移、防滾動、標準精準座標)
+        // 觸控手寫簽名板 (防飄移、防滾動、精確座標)
         let canvas, ctx, isDrawing = false, hasStroke = false;
         function initCanvas() {
             canvas = document.getElementById('signature-canvas');
@@ -1978,7 +1944,7 @@
 
             function moveDraw(e) {
                 if (!isDrawing) return;
-                if (e.cancelable) e.preventDefault(); // 阻斷手機滾動行為，杜絕飄移
+                if (e.cancelable) e.preventDefault();
                 const pos = getCoords(e);
                 ctx.lineTo(pos.x, pos.y);
                 ctx.stroke();
@@ -1994,7 +1960,7 @@
             canvas.onmouseup = stopDraw;
             canvas.onmouseleave = stopDraw;
 
-            // 觸控監聽 (iOS / Android 支援)
+            // 觸控監聽
             canvas.ontouchstart = (e) => {
                 if (e.cancelable) e.preventDefault();
                 startDraw(e);
