@@ -86,6 +86,10 @@
             .no-print { display: none !important; }
         }
     </style>
+    <!-- 引入 LINE LIFF SDK (v2 版) -->
+    <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+	 <!-- 引入 LINE LIFF SDK (v2 版) -->
+    <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 </head>
 <body class="bg-[#F4F6F8] min-h-screen flex flex-col text-gray-800">
     <!-- 頂部導航 -->
@@ -770,6 +774,82 @@
         let currentCloseContext = null, selectedSiteForDetail = null, currentEditingTicketId = null, currentAdjustPartId = null;
         let activeTicketFilter = 'ALL', activePartCategory = 'ALL', liffActiveCat = 'EV';
         let liffCart = [];
+        // --- LINE LIFF 使用者身分與 Supabase 權限變數 ---
+        let currentUserProfile = null; // 儲存 LINE 使用者資訊 { userId, displayName, pictureUrl }
+        let currentUserRole = 'guest';  // 預設權限為 guest (訪客)，比對白名單後可為 'engineer' 或 'admin'
+// =========================================================================
+        // 【LINE LIFF 初始化、本機防卡死與白名單權限邏輯】
+        // =========================================================================
+        async function initLiff() {
+            const YOUR_LIFF_ID = "2006762334-a2MWeZ2g"; // 👈 請確認為您的實體 liffId
+            
+            // 【PC 端防卡死機制】：本機 localhost 自動開通 admin 權限，免除掃碼
+            const isLocalhost = window.location.hostname === 'localhost' || 
+                                window.location.hostname === '127.0.0.1' || 
+                                window.location.protocol === 'file:';
+                                
+            if (isLocalhost) {
+                console.log("⚡ 偵測到本機開發環境：啟動模擬登入模式");
+                currentUserProfile = {
+                    userId: "U_DEBUG_MOCK_USER_ADAM",
+                    displayName: "本機測試員 (Adam)",
+                    pictureUrl: "https://placekitten.com/100/100"
+                };
+                currentUserRole = 'admin';
+                if (typeof initApp === 'function') await initApp(); 
+                return;
+            }
+
+            try {
+                await liff.init({ liffId: YOUR_LIFF_ID });
+                if (!liff.isLoggedIn()) {
+                    liff.login();
+                } else {
+                    await handleLiffLoginSuccess();
+                }
+            } catch (error) {
+                console.error("❌ LIFF 初始化失敗：", error);
+                if (typeof initApp === 'function') await initApp();
+            }
+        }
+
+        async function handleLiffLoginSuccess() {
+            try {
+                const profile = await liff.getProfile();
+                currentUserProfile = {
+                    userId: profile.userId,
+                    displayName: profile.displayName,
+                    pictureUrl: profile.pictureUrl
+                };
+                await checkUserPermission(profile.userId);
+                if (typeof initApp === 'function') await initApp();
+            } catch (err) {
+                console.error("❌ 讀取 LINE Profile 失敗：", err);
+                if (typeof initApp === 'function') await initApp();
+            }
+        }
+
+        async function checkUserPermission(lineUserId) {
+            if (!db) { currentUserRole = 'guest'; return; }
+            try {
+                const { data, error } = await db
+                    .from('engineers_whitelist')
+                    .select('role, name')
+                    .eq('line_user_id', lineUserId)
+                    .single();
+
+                if (error || !data) {
+                    currentUserRole = 'guest';
+                    console.log("⚠️ 訪客模式 (唯讀)");
+                    return;
+                }
+                currentUserRole = data.role;
+                console.log(`✔ 白名單認證成功：${data.name} [${currentUserRole}]`);
+            } catch (err) {
+                currentUserRole = 'guest';
+            }
+        }
+
         const parsedFiles = { EV: null, EM: null, INVENTORY: null };
 
         /* 側邊選單切換 */
@@ -820,7 +900,7 @@
             if (tabId === 'liff') { setTimeout(() => initCanvas(), 50); renderLiffUI(); }
         }
 
-        window.addEventListener('DOMContentLoaded', async () => {
+        async function initApp() {
             try {
                 const cT = localStorage.getItem('yes_t_data'); if (cT) ticketsData = JSON.parse(cT);
                 const cS = localStorage.getItem('yes_s_data'); if (cS) sitesData = JSON.parse(cS);
@@ -829,6 +909,10 @@
             switchTab('dashboard');
             initDropzones();
             await loadAllData();
+        }
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            await initLiff(); // 🚀 統一由 LIFF 初始化作為首要進入點
         });
 
         function syncToLocalStorage() {
