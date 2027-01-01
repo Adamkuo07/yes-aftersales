@@ -778,12 +778,13 @@
         let currentUserProfile = null; // 儲存 LINE 使用者資訊 { userId, displayName, pictureUrl }
         let currentUserRole = 'guest';  // 預設權限為 guest (訪客)，比對白名單後可為 'engineer' 或 'admin'
 // =========================================================================
-        // 【LINE LIFF 初始化、本機防卡死與白名單權限邏輯】
+         // =========================================================================
+        // 【LINE LIFF 初始化、本機防卡死與白名單權限邏輯 (追蹤修復版)】
         // =========================================================================
         async function initLiff() {
-			alert("🚀 LIFF 準備啟動！");
-            const YOUR_LIFF_ID = "2013518130-JJUgrSVD"; // 👈 請確認為您的實體 liffId
-            
+            alert("節點 1：🚀 LIFF 準備啟動！");
+            const YOUR_LIFF_ID = "2013518130-JJUgrSVD"; // 👈 實體 liffId
+
             // 【PC 端防卡死機制】：本機 localhost 自動開通 admin 權限，免除掃碼
             const isLocalhost = window.location.hostname === 'localhost' || 
                                 window.location.hostname === '127.0.0.1' || 
@@ -802,19 +803,24 @@
             }
 
             try {
+                alert("節點 2：正在向 LINE 伺服器初始化 SDK...");
                 await liff.init({ liffId: YOUR_LIFF_ID });
+                alert("節點 3：liff.init 初始化成功！");
+
                 if (!liff.isLoggedIn()) {
+                    alert("節點 4A：偵測到尚未登入，即將發起 LINE 授權跳轉...");
                     liff.login();
                 } else {
+                    alert("節點 4B：已完成 LINE 登入，準備獲取大頭貼與名字！");
                     await handleLiffLoginSuccess();
                 }
             } catch (error) {
-				alert("❌ 抓不到大頭貼，錯誤原因：" + err);
+                // 修正原先 err 變數未定義導致的語法崩潰
+                alert("❌ LIFF 啟動失敗！詳細錯誤訊息為：\n" + (error.message || JSON.stringify(error)));
                 console.error("❌ LIFF 初始化失敗：", error);
                 if (typeof initApp === 'function') await initApp();
             }
         }
-
         async function handleLiffLoginSuccess() {
             try {
                 const profile = await liff.getProfile();
