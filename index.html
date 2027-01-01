@@ -104,7 +104,12 @@
         </div>
         <div class="flex items-center space-x-2 text-xs text-gray-500">
             <span class="hidden sm:inline"><i class="fa-solid fa-user-shield mr-1"></i> 維運專案系統</span>
-            <div class="w-7 h-7 rounded-full bg-[#009A3E] text-white flex items-center justify-center font-bold">A</div>
+            <!-- 頂部右側：動態 LINE 登入大頭貼與名字 -->
+        <div id="user-profile-badge" class="flex items-center space-x-2 bg-gray-100 px-2.5 py-1 rounded-full text-xs">
+            <img id="user-avatar" src="https://placekitten.com/50/50" class="w-6 h-6 rounded-full border border-gray-300 object-cover" alt="Avatar">
+            <span id="user-name" class="font-semibold text-gray-700 max-w-[100px] truncate">讀取中...</span>
+            <span id="user-role-tag" class="text-[10px] bg-gray-500 text-white px-1.5 py-0.2 rounded-full font-bold">guest</span>
+        </div>
         </div>
     </header>
 
@@ -819,6 +824,63 @@
                 alert("❌ LIFF 啟動失敗！詳細錯誤訊息為：\n" + (error.message || JSON.stringify(error)));
                 console.error("❌ LIFF 初始化失敗：", error);
                 if (typeof initApp === 'function') await initApp();
+            }
+        }
+		
+		// =========================================================================
+        // 【補齊缺失核心：登入成功提取 LINE Profile 與大頭貼渲染】
+        // =========================================================================
+        async function handleLiffLoginSuccess() {
+            try {
+                const profile = await liff.getProfile();
+                currentUserProfile = {
+                    userId: profile.userId,
+                    displayName: profile.displayName,
+                    pictureUrl: profile.pictureUrl
+                };
+
+                // 彈窗回報您的真實 LINE 身分與 User ID
+                alert("🎉 成功取得 LINE 身分！\n姓名：" + profile.displayName + "\nUser ID：" + profile.userId);
+
+                // 執行 Supabase 權限驗證 (若未建表也不會崩潰)
+                if (typeof checkUserPermission === 'function') {
+                    await checkUserPermission(profile.userId);
+                }
+
+                // 立即更新頂部大頭貼、姓名與角色 UI
+                updateUserProfileUI();
+
+                // 執行原本的 App 畫面初始化
+                if (typeof initApp === 'function') await initApp();
+
+            } catch (err) {
+                alert("❌ 讀取 LINE Profile 失敗：" + err);
+                console.error("❌ 讀取 LINE Profile 失敗：", err);
+                updateUserProfileUI();
+                if (typeof initApp === 'function') await initApp();
+            }
+        }
+
+        // 輔助函式：更新頂部使用者資訊 UI
+        function updateUserProfileUI() {
+            const avatar = document.getElementById('user-avatar');
+            const nameSpan = document.getElementById('user-name');
+            const roleTag = document.getElementById('user-role-tag');
+
+            if (!avatar || !nameSpan || !roleTag) return;
+
+            if (currentUserProfile) {
+                if (currentUserProfile.pictureUrl) avatar.src = currentUserProfile.pictureUrl;
+                nameSpan.innerText = currentUserProfile.displayName || "LINE 使用者";
+                roleTag.innerText = currentUserRole;
+
+                if (currentUserRole === 'admin') {
+                    roleTag.className = "text-[10px] bg-red-500 text-white px-1.5 py-0.2 rounded-full font-bold";
+                } else if (currentUserRole === 'engineer') {
+                    roleTag.className = "text-[10px] bg-green-600 text-white px-1.5 py-0.2 rounded-full font-bold";
+                } else {
+                    roleTag.className = "text-[10px] bg-gray-500 text-white px-1.5 py-0.2 rounded-full";
+                }
             }
         }
         async function handleLiffLoginSuccess() {
