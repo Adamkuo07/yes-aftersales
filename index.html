@@ -22,40 +22,93 @@
         .input-box:focus { border-color: #009A3E; ring: 1px solid #009A3E; }
         
         /* A4 實體列印規格：寬度滿版，高度嚴格鎖定於 A4 上半部 (約 138mm) */
+        /* A4 實體列印規格：強制脫離 Modal 寬度綁架，橫向 100% 滿版，高度精準鎖定 A4 上半部 (138mm) */
         @media print {
             @page {
                 size: A4 portrait;
-                margin: 8mm 10mm;
+                margin: 8mm 10mm; /* 左右邊距各 10mm，A4 210mm - 20mm = 190mm 滿版可印範圍 */
             }
-            body * { visibility: hidden; }
-            #pdf-modal, #pdf-modal * { visibility: visible; }
+
+            /* 隱藏所有無關元素 */
+            body * { 
+                visibility: hidden; 
+            }
+
+            /* 解除外層所有 fixed、flex 與寬度限制 */
+            #pdf-modal, 
+            #pdf-modal * { 
+                visibility: visible !important; 
+            }
+
             #pdf-modal {
                 position: absolute !important;
                 left: 0 !important;
                 top: 0 !important;
                 width: 100% !important;
-                background: white !important;
-                padding: 0 !important;
                 margin: 0 !important;
+                padding: 0 !important;
+                background: transparent !important;
                 display: block !important;
                 transform: none !important;
             }
-            #pdf-sheet {
+
+            /* 關鍵：擊碎內部 max-w-2xl 與外層背景包裹層限制 */
+            #pdf-modal > div,
+            #pdf-modal > div > div {
+                max-width: 100% !important;
                 width: 100% !important;
-                max-width: 190mm !important;
-                height: 138mm !important;
-                min-height: 138mm !important;
-                max-height: 138mm !important;
-                border: 2px solid #009A3E !important;
-                border-radius: 8px !important;
-                padding: 6mm 8mm !important;
-                margin: 0 auto !important;
-                box-sizing: border-box !important;
-                page-break-inside: avoid !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                background: transparent !important;
+                border: none !important;
+                box-shadow: none !important;
+                display: block !important;
+            }
+
+            /* 鎖定 A4 上半部滿版工單：寬度 100% (即 190mm)，高度鎖定 138mm */
+            #pdf-sheet {
                 display: flex !important;
                 flex-direction: column !important;
                 justify-content: space-between !important;
+                width: 100% !important;
+                min-width: 100% !important;
+                max-width: 100% !important;
+                height: 138mm !important;
+                min-height: 138mm !important;
+                max-height: 138mm !important;
+                border: 2.5px solid #009A3E !important;
+                border-radius: 8px !important;
+                padding: 7mm 9mm !important;
+                margin: 0 !important;
+                box-sizing: border-box !important;
+                page-break-inside: avoid !important;
+                background: white !important;
             }
+
+            /* 放大字體與適當行高，確保橫向撐滿後字體大器易讀 */
+            #pdf-sheet h2 { 
+                font-size: 19pt !important; 
+                font-weight: 800 !important;
+                line-height: 1.2 !important; 
+            }
+            #pdf-sheet p, 
+            #pdf-sheet div, 
+            #pdf-sheet span, 
+            #pdf-sheet strong { 
+                font-size: 11.5pt !important; 
+                line-height: 1.4 !important; 
+            }
+            #pdf-sheet .text-\[10px\], 
+            #pdf-sheet .text-\[11px\] { 
+                font-size: 9.5pt !important; 
+            }
+
+            /* 列印時隱藏控制按鈕與頂部工具列 */
+            .no-print { 
+                display: none !important; 
+            }
+        }
+
             .no-print { display: none !important; }
             #pdf-sheet h2 { font-size: 18pt !important; line-height: 1.2 !important; }
             #pdf-sheet p, #pdf-sheet div, #pdf-sheet span, #pdf-sheet strong { font-size: 11pt !important; line-height: 1.35 !important; }
