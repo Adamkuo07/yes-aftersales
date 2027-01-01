@@ -827,8 +827,8 @@
             }
         }
 		
-		// =========================================================================
-        // 【補齊缺失核心：登入成功提取 LINE Profile 與大頭貼渲染】
+		        // =========================================================================
+        // 【登入成功提取 LINE Profile 與權限驗證】
         // =========================================================================
         async function handleLiffLoginSuccess() {
             try {
@@ -839,10 +839,10 @@
                     pictureUrl: profile.pictureUrl
                 };
 
-                // 彈窗回報您的真實 LINE 身分與 User ID
-                alert("🎉 成功取得 LINE 身分！\n姓名：" + profile.displayName + "\nUser ID：" + profile.userId);
+                // 🚨 【強制彈窗】使用 prompt 讓您可以直接長按全選、複製 User ID！
+                window.prompt("🎉 成功取得身分！請長按下方全選並複製您的 User ID：", profile.userId);
 
-                // 執行 Supabase 權限驗證 (若未建表也不會崩潰)
+                // 執行 Supabase 權限驗證
                 if (typeof checkUserPermission === 'function') {
                     await checkUserPermission(profile.userId);
                 }
@@ -856,12 +856,13 @@
             } catch (err) {
                 alert("❌ 讀取 LINE Profile 失敗：" + err);
                 console.error("❌ 讀取 LINE Profile 失敗：", err);
-                updateUserProfileUI();
                 if (typeof initApp === 'function') await initApp();
             }
         }
 
-        // 輔助函式：更新頂部使用者資訊 UI
+        // =========================================================================
+        // 輔助函式：更新頂部使用者資訊 UI (加入點擊再次查看 ID 功能)
+        // =========================================================================
         function updateUserProfileUI() {
             const avatar = document.getElementById('user-avatar');
             const nameSpan = document.getElementById('user-name');
@@ -875,14 +876,45 @@
                 roleTag.innerText = currentUserRole;
 
                 if (currentUserRole === 'admin') {
-                    roleTag.className = "text-[10px] bg-red-500 text-white px-1.5 py-0.2 rounded-full font-bold";
+                    roleTag.className = "text-[10px] bg-red-500 text-white px-1.5 py-0.2 rounded-full font-bold cursor-pointer";
                 } else if (currentUserRole === 'engineer') {
-                    roleTag.className = "text-[10px] bg-green-600 text-white px-1.5 py-0.2 rounded-full font-bold";
+                    roleTag.className = "text-[10px] bg-green-600 text-white px-1.5 py-0.2 rounded-full font-bold cursor-pointer";
                 } else {
-                    roleTag.className = "text-[10px] bg-gray-500 text-white px-1.5 py-0.2 rounded-full";
+                    roleTag.className = "text-[10px] bg-gray-500 text-white px-1.5 py-0.2 rounded-full cursor-pointer";
                 }
+
+                // 💡 隱藏功能：點擊右上角的 guest/admin 標籤，可以隨時再次叫出 User ID
+                roleTag.onclick = function() {
+                    window.prompt("您的 LINE User ID：", currentUserProfile.userId);
+                };
             }
         }
+
+        // =========================================================================
+        // Supabase 白名單認證檢查
+        // =========================================================================
+        async function checkUserPermission(lineUserId) {
+            if (!db) { currentUserRole = 'guest'; return; }
+            try {
+                const { data, error } = await db
+                    .from('engineers_whitelist')
+                    .select('role, name')
+                    .eq('line_user_id', lineUserId)
+                    .single();
+
+                if (error || !data) {
+                    currentUserRole = 'guest';
+                    console.log("⚠️ 訪客模式 (唯讀)");
+                    return;
+                }
+
+                currentUserRole = data.role;
+                console.log(`✔ 白名單認證成功：${data.name} [${currentUserRole}]`);
+            } catch (err) {
+                currentUserRole = 'guest';
+            }
+        }
+
         async function handleLiffLoginSuccess() {
             try {
                 const profile = await liff.getProfile();
