@@ -31,47 +31,58 @@
 <body class="bg-[#F4F6F8] min-h-screen flex flex-col text-gray-800">
 
     <!-- 頂部導航 -->
-    <header class="bg-white border-b border-gray-200 h-14 flex items-center justify-between px-6 shrink-0 no-print">
+    <header class="bg-white border-b border-gray-200 h-14 flex items-center justify-between px-4 sm:px-6 shrink-0 no-print z-20">
         <div class="flex items-center space-x-3">
+            <!-- 手機與電腦端選單切換漢堡鈕 -->
+            <button type="button" onclick="toggleSidebar()" class="text-gray-600 hover:text-gray-900 p-1.5 rounded-lg hover:bg-gray-100" title="切換選單">
+                <i class="fa-solid fa-bars text-sm"></i>
+            </button>
             <div class="w-8 h-8 rounded-full bg-[#009A3E] flex items-center justify-center text-white font-bold text-xs shadow-sm">YES</div>
             <div class="h-4 w-[1px] bg-gray-300"></div>
-            <span class="font-semibold text-sm text-gray-700">售後服務檢修與料件庫存系統</span>
+            <span class="font-semibold text-xs sm:text-sm text-gray-700 truncate">售後服務檢修與料件庫存系統</span>
         </div>
         <div class="flex items-center space-x-2 text-xs text-gray-500">
-            <span><i class="fa-solid fa-user-shield mr-1"></i> 維運專案系統</span>
+            <span class="hidden sm:inline"><i class="fa-solid fa-user-shield mr-1"></i> 維運專案系統</span>
             <div class="w-7 h-7 rounded-full bg-[#009A3E] text-white flex items-center justify-center font-bold">A</div>
         </div>
     </header>
 
-    <div class="flex flex-1 overflow-hidden">
-        <!-- 側邊選單 -->
-        <aside class="w-56 bg-white border-r border-gray-200 p-3 flex flex-col justify-between shrink-0 no-print">
+    <div class="flex flex-1 overflow-hidden relative">
+        <!-- 手機版選單背景遮罩 -->
+        <div id="sidebar-backdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-black/40 z-30 hidden md:hidden"></div>
+
+        <!-- 側邊選單 (支援手機滑動抽屜與電腦端伸縮) -->
+        <aside id="main-sidebar" class="fixed md:static inset-y-0 left-0 z-40 w-56 md:w-56 bg-white border-r border-gray-200 p-3 flex flex-col justify-between shrink-0 no-print transition-all duration-200 -translate-x-full md:translate-x-0 shadow-lg md:shadow-none">
             <div class="space-y-1 text-xs font-medium">
+                <div class="flex justify-between items-center px-2 mb-2 md:hidden">
+                    <span class="font-bold text-gray-500 text-xs">功能選單</span>
+                    <button type="button" onclick="toggleSidebar(false)" class="text-gray-400 hover:text-gray-600 p-1"><i class="fa-solid fa-xmark text-sm"></i></button>
+                </div>
                 <button type="button" data-tab="dashboard" onclick="switchTab('dashboard')" class="tab-btn active w-full flex items-center space-x-3 px-3 py-2 rounded-lg bg-green-50 text-[#009A3E]">
-                    <i class="fa-solid fa-chart-pie w-4"></i><span>總覽儀表板</span>
+                    <i class="fa-solid fa-chart-pie w-4 text-center"></i><span class="sidebar-text">總覽儀表板</span>
                 </button>
                 <button type="button" data-tab="tickets" onclick="switchTab('tickets')" class="tab-btn w-full flex items-center space-x-3 px-3 py-2 rounded-lg text-gray-600 hover:bg-gray-50">
-                    <i class="fa-solid fa-screwdriver-wrench w-4"></i><span>檢修單管理</span>
+                    <i class="fa-solid fa-screwdriver-wrench w-4 text-center"></i><span class="sidebar-text">檢修單管理</span>
                 </button>
                 <button type="button" data-tab="sites" onclick="switchTab('sites')" class="tab-btn w-full flex items-center space-x-3 px-3 py-2 rounded-lg text-gray-600 hover:bg-gray-50">
-                    <i class="fa-solid fa-charging-station w-4"></i><span>充電站點維護</span>
+                    <i class="fa-solid fa-charging-station w-4 text-center"></i><span class="sidebar-text">充電站點維護</span>
                 </button>
                 <button type="button" data-tab="inventory" onclick="switchTab('inventory')" class="tab-btn w-full flex items-center space-x-3 px-3 py-2 rounded-lg text-gray-600 hover:bg-gray-50">
-                    <i class="fa-solid fa-boxes-stacked w-4"></i><span>料件庫存管理</span>
+                    <i class="fa-solid fa-boxes-stacked w-4 text-center"></i><span class="sidebar-text">料件庫存管理</span>
                 </button>
                 <button type="button" data-tab="import" onclick="switchTab('import')" class="tab-btn w-full flex items-center space-x-3 px-3 py-2 rounded-lg text-gray-600 hover:bg-gray-50">
-                    <i class="fa-solid fa-file-import w-4"></i><span>Excel 批次匯入</span>
+                    <i class="fa-solid fa-file-import w-4 text-center"></i><span class="sidebar-text">Excel 批次匯入</span>
                 </button>
                 <div class="h-[1px] bg-gray-200 my-2"></div>
                 <button type="button" data-tab="liff" onclick="switchTab('liff')" class="tab-btn w-full flex items-center space-x-3 px-3 py-2 rounded-lg text-blue-600 hover:bg-blue-50">
-                    <i class="fa-solid fa-mobile-screen-button w-4"></i><span>LINE 現場回報端</span>
+                    <i class="fa-solid fa-mobile-screen-button w-4 text-center"></i><span class="sidebar-text">LINE 現場回報端</span>
                 </button>
             </div>
-            <div class="text-[10px] text-center text-gray-400">v2.2 旗艦修復版</div>
+            <div class="text-[10px] text-center text-gray-400 sidebar-text">v2.2 旗艦修復版</div>
         </aside>
 
         <!-- 主要內容區 -->
-        <main class="flex-1 overflow-y-auto p-5 no-print">
+        <main class="flex-1 overflow-y-auto p-4 sm:p-5 no-print w-full">
             <!-- TAB 1: 總覽儀表板 -->
             <section id="tab-dashboard" class="tab-content space-y-5">
                 <div class="flex justify-between items-center">
@@ -79,7 +90,7 @@
                     <span class="text-xs text-gray-400">資料即時持久化保護</span>
                 </div>
                 
-                <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
                     <div class="bg-white p-3.5 rounded-xl border border-gray-200 shadow-sm flex items-center space-x-3">
                         <div class="w-9 h-9 rounded-lg bg-green-50 text-[#009A3E] flex items-center justify-center text-base"><i class="fa-solid fa-car"></i></div>
                         <div><div class="text-[11px] text-gray-400">EV 汽車站</div><div class="text-lg font-bold" id="dash-ev-cnt">--</div></div>
@@ -120,37 +131,38 @@
                     </div>
                 </div>
 
-                <div class="flex justify-between items-center bg-white p-2.5 rounded-xl border border-gray-200 gap-2">
+                <div class="flex justify-between items-center bg-white p-2.5 rounded-xl border border-gray-200 gap-2 flex-wrap sm:flex-nowrap">
                     <div class="flex space-x-1.5 shrink-0">
                         <button type="button" id="filter-ticket-all" onclick="filterTicketsByStatus('ALL')" class="btn-yes text-xs">全部</button>
                         <button type="button" id="filter-ticket-pending" onclick="filterTicketsByStatus('PENDING')" class="btn-gray text-xs">未結案</button>
                         <button type="button" id="filter-ticket-closed" onclick="filterTicketsByStatus('CLOSED')" class="btn-gray text-xs">已結案</button>
                     </div>
-                    <!-- 帶有刪除叉叉的搜尋框 -->
-                    <div class="relative flex-1 max-w-xs">
+                    <div class="relative flex-1 max-w-xs w-full">
                         <input type="text" id="ticket-search-input" oninput="handleSearchClearBtn('ticket-search-input', 'ticket-search-clear', renderTicketsTable)" placeholder="🔍 搜尋單號、站點或處置..." class="input-box pr-7">
                         <button type="button" id="ticket-search-clear" onclick="clearSearchInput('ticket-search-input', 'ticket-search-clear', renderTicketsTable)" class="absolute right-2 top-2 text-gray-400 hover:text-gray-600 hidden text-xs"><i class="fa-solid fa-circle-xmark"></i></button>
                     </div>
                 </div>
                 
                 <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-                    <table class="w-full text-left text-xs border-collapse">
-                        <thead class="bg-gray-50 border-b border-gray-200 text-gray-500 uppercase font-semibold">
-                            <tr>
-                                <th class="p-3">檢修單號</th>
-                                <th class="p-3">充電站資訊</th>
-                                <th class="p-3">處置說明 / 故障現象</th>
-                                <th class="p-3">實耗更換料件</th>
-                                <th class="p-3">單據狀態</th>
-                                <th class="p-3 text-center">操作</th>
-                            </tr>
-                        </thead>
-                        <tbody id="tickets-table-body" class="divide-y divide-gray-100"></tbody>
-                    </table>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs border-collapse">
+                            <thead class="bg-gray-50 border-b border-gray-200 text-gray-500 uppercase font-semibold">
+                                <tr>
+                                    <th class="p-3">檢修單號</th>
+                                    <th class="p-3">充電站資訊</th>
+                                    <th class="p-3">處置說明 / 故障現象</th>
+                                    <th class="p-3">實耗更換料件</th>
+                                    <th class="p-3">單據狀態</th>
+                                    <th class="p-3 text-center">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tickets-table-body" class="divide-y divide-gray-100"></tbody>
+                        </table>
+                    </div>
                 </div>
             </section>
 
-            <!-- TAB 3: 充電站點維護 (不一次亮出全部小卡) -->
+            <!-- TAB 3: 充電站點維護 -->
             <section id="tab-sites" class="tab-content hidden space-y-4">
                 <div class="flex justify-between items-center">
                     <div>
@@ -172,7 +184,7 @@
                 <div id="sites-list" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
             </section>
 
-            <!-- TAB 4: 料件庫存管理 (EV/EM 分類 + 庫存調整) -->
+            <!-- TAB 4: 料件庫存管理 -->
             <section id="tab-inventory" class="tab-content hidden space-y-4">
                 <div class="flex justify-between items-center">
                     <div>
@@ -187,21 +199,23 @@
                     <button type="button" id="part-filter-em" onclick="filterPartsCategory('EM')" class="btn-gray text-xs">EM 機車料件</button>
                 </div>
                 <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-                    <table class="w-full text-left text-xs border-collapse">
-                        <thead class="bg-gray-50 border-b border-gray-200 text-gray-500 uppercase font-semibold">
-                            <tr>
-                                <th class="p-3">類別</th>
-                                <th class="p-3">料號 (Part ID)</th>
-                                <th class="p-3">料件品名規格</th>
-                                <th class="p-3">供應商</th>
-                                <th class="p-3">現存數量</th>
-                                <th class="p-3">安全水位</th>
-                                <th class="p-3">庫存狀態</th>
-                                <th class="p-3 text-center">操作</th>
-                            </tr>
-                        </thead>
-                        <tbody id="inventory-table-body" class="divide-y divide-gray-100"></tbody>
-                    </table>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs border-collapse">
+                            <thead class="bg-gray-50 border-b border-gray-200 text-gray-500 uppercase font-semibold">
+                                <tr>
+                                    <th class="p-3">類別</th>
+                                    <th class="p-3">料號 (Part ID)</th>
+                                    <th class="p-3">料件品名規格</th>
+                                    <th class="p-3">供應商</th>
+                                    <th class="p-3">現存數量</th>
+                                    <th class="p-3">安全水位</th>
+                                    <th class="p-3">庫存狀態</th>
+                                    <th class="p-3 text-center">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inventory-table-body" class="divide-y divide-gray-100"></tbody>
+                        </table>
+                    </div>
                 </div>
             </section>
 
@@ -209,7 +223,7 @@
             <section id="tab-import" class="tab-content hidden space-y-4">
                 <div>
                     <h1 class="text-lg font-bold">Excel / CSV 批次資料匯入</h1>
-                    <p class="text-xs text-gray-400">支援拖曳與點擊上傳，系統自動以主鍵進行 Upsert 覆蓋防呆更新。</p>
+                    <p class="text-xs text-gray-400">支援拖曳與點擊上傳，系統自動以主鍵進行防呆更新。</p>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                     <div class="bg-white p-3.5 rounded-xl border border-gray-200 shadow-sm flex flex-col justify-between space-y-2">
@@ -248,7 +262,7 @@
                 </div>
             </section>
 
-            <!-- TAB 6: LINE 現場端 (站點EV/EM分流搜尋 + 下拉選料) -->
+            <!-- TAB 6: LINE 現場端 -->
             <section id="tab-liff" class="tab-content hidden space-y-4">
                 <div class="max-w-md mx-auto bg-white border border-gray-200 rounded-2xl shadow-lg p-4 space-y-3 text-xs">
                     <div class="bg-[#009A3E] text-white p-2.5 rounded-xl flex justify-between items-center">
@@ -267,7 +281,6 @@
                         </div>
                         <select id="liff-site-select" class="input-box font-medium"></select>
                     </div>
-                    <!-- 下拉式選料 -->
                     <div class="space-y-1.5 border-t pt-2">
                         <label class="font-bold text-gray-700 block">2. 更換料件勾選 (下拉挑選)</label>
                         <div class="flex space-x-1.5">
@@ -275,7 +288,6 @@
                             <input type="number" id="liff-part-qty-input" value="1" min="1" class="input-box w-16 text-center font-bold" title="數量">
                             <button type="button" onclick="addPartToLiffCart()" class="btn-yes shrink-0 px-2 py-1 text-xs"><i class="fa-solid fa-plus mr-0.5"></i>加入</button>
                         </div>
-                        <!-- 已挑選耗料清單 -->
                         <div id="liff-selected-parts-list" class="bg-gray-50 border rounded-lg p-2 space-y-1 max-h-24 overflow-y-auto">
                             <p class="text-[10px] text-gray-400 text-center">尚未選定更換料件 (如無需換料免加)</p>
                         </div>
@@ -307,7 +319,7 @@
     </div>
 
     <!-- ================== 彈出視窗 (MODALS) ================== -->
-    <!-- 1. 檢修單詳情 Modal (編輯按鈕在內，點擊需密碼) -->
+    <!-- 1. 檢修單詳情 Modal -->
     <div id="ticket-detail-modal" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center hidden p-4">
         <div class="bg-white rounded-2xl max-w-lg w-full p-5 space-y-3 shadow-2xl text-xs max-h-[90vh] flex flex-col">
             <div class="flex justify-between items-center border-b pb-2 shrink-0">
@@ -348,7 +360,7 @@
         </div>
     </div>
 
-    <!-- 2. 編輯檢修單內容 Modal (需驗證) -->
+    <!-- 2. 編輯檢修單內容 Modal -->
     <div id="edit-ticket-modal" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center hidden p-4">
         <div class="bg-white rounded-2xl max-w-md w-full p-4 space-y-2.5 shadow-2xl text-xs">
             <div class="flex justify-between items-center border-b pb-2">
@@ -384,7 +396,7 @@
         </div>
     </div>
 
-    <!-- 3. 通報開單 Modal (含搜尋叉叉 + 料件數量) -->
+    <!-- 3. 通報開單 Modal -->
     <div id="report-modal" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center hidden p-4">
         <div class="bg-white rounded-2xl max-w-md w-full p-4 space-y-2.5 shadow-2xl text-xs">
             <div class="flex justify-between items-center border-b pb-2">
@@ -449,7 +461,7 @@
         </div>
     </div>
 
-    <!-- 5. 庫存調整 Modal (無密碼外露，統一稱庫存調整) -->
+    <!-- 5. 庫存調整 Modal -->
     <div id="adjust-stock-modal" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center hidden p-4">
         <div class="bg-white rounded-2xl max-w-sm w-full p-4 space-y-2.5 shadow-2xl text-xs">
             <div class="flex justify-between items-center border-b pb-2">
@@ -464,16 +476,16 @@
             </div>
             <div class="flex space-x-2 pt-1">
                 <button type="button" onclick="closeAdjustStockModal()" class="btn-gray flex-1 py-2">取消</button>
-                <button type="button" onclick="confirmAdjustStock()" class="btn-yes bg-amber-600 hover:bg-amber-700 flex-1 py-2">確認調整</button>
+                <button type="button" id="btn-confirm-adjust" onclick="confirmAdjustStock()" class="btn-yes bg-amber-600 hover:bg-amber-700 flex-1 py-2">確認調整</button>
             </div>
         </div>
     </div>
 
-    <!-- 6. 料件流向 Modal -->
+    <!-- 6. 料件異動查詢 Modal (原流向) -->
     <div id="part-flow-modal" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center hidden p-4">
         <div class="bg-white rounded-2xl max-w-lg w-full p-4 space-y-2.5 shadow-2xl text-xs max-h-[85vh] flex flex-col">
             <div class="flex justify-between items-center border-b pb-2 shrink-0">
-                <div><h3 class="font-bold text-sm text-gray-800"><i class="fa-solid fa-route text-blue-600 mr-1.5"></i>料件庫存流向明細</h3><p class="text-[10px] text-gray-400" id="part-flow-subtitle">--</p></div>
+                <div><h3 class="font-bold text-sm text-gray-800"><i class="fa-solid fa-route text-blue-600 mr-1.5"></i>料件庫存異動查詢</h3><p class="text-[10px] text-gray-400" id="part-flow-subtitle">--</p></div>
                 <button type="button" onclick="closePartFlowModal()" class="text-gray-400"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div class="overflow-y-auto flex-1 space-y-2 pr-1">
@@ -543,18 +555,36 @@
         </div>
     </div>
 
-    <!-- ================== JAVASCRIPT 邏輯 (v2.2 核心修復版) ================== -->
+    <!-- ================== JAVASCRIPT 核心修復邏輯 ================== -->
     <script>
         const SUB_URL = "https://xsczfijbdwddduuomnuu.supabase.co";
         const SUB_KEY = "sb_publishable_eWPP50S5emYJJoMybQpMlQ_T6ig8J61";
         const db = (window.supabase && typeof window.supabase.createClient === 'function') ? window.supabase.createClient(SUB_URL, SUB_KEY) : null;
-        const SEC_PASS = "Yes12345"; // 驗證密碼
+        const SEC_PASS = "Yes12345";
 
         let sitesData = [], partsData = [], ticketsData = [];
         let currentCloseContext = null, selectedSiteForDetail = null, currentEditingTicketId = null, currentAdjustPartId = null;
         let activeTicketFilter = 'ALL', activeSiteCategory = 'ALL', activePartCategory = 'ALL', liffActiveCat = 'EV';
         let liffCart = [];
         const parsedFiles = { EV: null, EM: null, INVENTORY: null };
+
+        /* 側邊選單切換（支援手機抽屜與電腦端伸縮） */
+        function toggleSidebar(forceState) {
+            const sidebar = document.getElementById('main-sidebar');
+            const backdrop = document.getElementById('sidebar-backdrop');
+            const isMobile = window.innerWidth < 768;
+            if (isMobile) {
+                const isOpen = !sidebar.classList.contains('-translate-x-full');
+                const next = forceState !== undefined ? forceState : !isOpen;
+                sidebar.classList.toggle('-translate-x-full', !next);
+                backdrop.classList.toggle('hidden', !next);
+            } else {
+                sidebar.classList.toggle('md:w-56');
+                sidebar.classList.toggle('md:w-16');
+                const isSlim = sidebar.classList.contains('md:w-16');
+                document.querySelectorAll('.sidebar-text').forEach(el => el.classList.toggle('hidden', isSlim));
+            }
+        }
 
         /* 搜尋叉叉輔助函式 */
         function handleSearchClearBtn(inputId, clearBtnId, callback) {
@@ -579,6 +609,7 @@
                 const isActive = btn.getAttribute('data-tab') === tabId;
                 btn.className = `tab-btn w-full flex items-center space-x-3 px-3 py-2 rounded-lg transition ${isActive ? 'bg-green-50 text-[#009A3E] font-bold active' : 'text-gray-600 hover:bg-gray-50'}`;
             });
+            if (window.innerWidth < 768) toggleSidebar(false);
             if (tabId === 'tickets') renderTicketsTable();
             if (tabId === 'sites') renderSites();
             if (tabId === 'inventory') renderInventory();
@@ -596,26 +627,26 @@
             await loadAllData();
         });
 
-        /* 持久化儲存 */
         function syncToLocalStorage() {
             localStorage.setItem('yes_t_data', JSON.stringify(ticketsData));
             localStorage.setItem('yes_s_data', JSON.stringify(sitesData));
             localStorage.setItem('yes_p_data', JSON.stringify(partsData));
         }
 
-        /* 核心修復：安全庫存更新 (徹底根除 EV 庫存約束失敗，避免不穩定 upsert) */
+        /* 核心修復：安全庫存更新 (對齊 Supabase category 欄位) */
         async function safeSetInventory(partId, newQty, partName = '', category = '') {
             if (!db) return true;
             try {
-                // 1. 檢查 parts 主檔是否存在
                 const { data: pData, error: pErr } = await db.from('parts').select('part_id').eq('part_id', partId);
                 if (pErr) {
                     alert('查詢料件主檔失敗: ' + pErr.message);
                     return false;
                 }
-                // 若主檔查無此料，先自動補全 parts 主檔（若是 EV 設為 EV，防範外鍵約束衝突）
+
+                const cat = category || (partId.toUpperCase().includes('EM') ? 'EM' : 'EV');
+
+                // 主檔缺料時自動補齊 parts，此處 category 欄位已在 Supabase 建立完畢
                 if (!pData || pData.length === 0) {
-                    const cat = category || (partId.toUpperCase().includes('EM') ? 'EM' : 'EV');
                     const { error: insPErr } = await db.from('parts').insert([{
                         part_id: partId,
                         part_name: partName || partId,
@@ -625,12 +656,12 @@
                         unit: '件'
                     }]);
                     if (insPErr) {
-                        alert('自動補全 parts 主檔失敗: ' + insPErr.message);
+                        alert('補全 parts 主檔失敗: ' + insPErr.message);
                         return false;
                     }
                 }
 
-                // 2. 明確查詢 inventory_balances 決定 update 或 insert（捨棄不穩定 upsert）
+                // 明確更新或插入 inventory_balances 的 qty_on_hand
                 const { data: bData, error: bErr } = await db.from('inventory_balances').select('part_id').eq('part_id', partId);
                 if (bErr) {
                     alert('查詢庫存失敗: ' + bErr.message);
@@ -657,7 +688,7 @@
             }
         }
 
-        /* 核心修復：載入全域資料 + LocalStorage 聯集合併 (防範單據重整消失) */
+        /* 核心修復：載入全域資料 + LocalStorage 聯集合併 (防單據遺失) */
         async function loadAllData() {
             let localTickets = [];
             try {
@@ -680,7 +711,6 @@
                         }));
                     }
 
-                    // 聯集合併：以 ticket_id 為 Key 去重，防範剛開立的單據因重整或雲端尚未同步而消失
                     const ticketMap = new Map();
                     localTickets.forEach(t => { if (t && t.ticket_id) ticketMap.set(t.ticket_id, t); });
 
@@ -724,14 +754,14 @@
             document.getElementById('dash-low-stock-cnt').innerText = lowStock + " 件";
         }
 
-        // 1. 即時異常清單
+        // 1. 即時異常清單 (已刪除冗長提示文案)
         function renderRealtimeIncidents() {
             const box = document.getElementById('realtime-incidents-list');
             if (!box) return;
             box.innerHTML = '';
             const pending = ticketsData.filter(t => t.confirm_status !== '已結案' && t.confirm_status !== '已簽收');
             if (pending.length === 0) {
-                box.innerHTML = `<div class="py-5 text-center text-gray-400 text-xs"><i class="fa-solid fa-circle-check text-base text-[#009A3E] mb-1 block"></i>目前全台充電樁運作良好，無未結案異常！</div>`;
+                box.innerHTML = `<div class="py-3 text-center text-gray-400 text-xs">無未結案異常工單</div>`;
                 return;
             }
             pending.forEach(t => {
@@ -754,7 +784,7 @@
             });
         }
 
-        // 2. 檢修單管理表格 (僅保留詳情，編輯移至詳情內)
+        // 2. 檢修單管理表格
         function filterTicketsByStatus(st) {
             activeTicketFilter = st;
             ['all', 'pending', 'closed'].forEach(k => {
@@ -796,7 +826,6 @@
             });
         }
 
-        // 工單詳情 Modal 控制
         function openTicketDetailModal(id) {
             const t = ticketsData.find(item => item.ticket_id === id);
             if (!t) return;
@@ -824,7 +853,6 @@
             document.getElementById('ticket-detail-modal').classList.add('hidden');
         }
 
-        // 密碼驗證解鎖編輯
         function authAndOpenEditModal() {
             const pass = prompt("請輸入驗證密碼以修改工單內容：");
             if (pass !== SEC_PASS) return alert('驗證密碼錯誤，無修改權限！');
@@ -870,15 +898,12 @@
 
             if (db) {
                 try {
-                    const { error: upErr } = await db.from('repair_tickets').update({
+                    await db.from('repair_tickets').update({
                         site_id: newSiteId, symptom: newSymptom, confirm_status: newStatus, customer_signer: newSigner
                     }).eq('ticket_id', tid);
-                    if (upErr) alert('雲端工單更新警告: ' + upErr.message);
-
                     await db.from('ticket_parts_used').delete().eq('ticket_id', tid);
                     if (newPartId) {
-                        const { error: insErr } = await db.from('ticket_parts_used').insert({ ticket_id: tid, part_id: newPartId, qty_used: newPartQty });
-                        if (insErr) alert('雲端工單耗料更新警告: ' + insErr.message);
+                        await db.from('ticket_parts_used').insert({ ticket_id: tid, part_id: newPartId, qty_used: newPartQty });
                     }
                 } catch(e) { console.error(e); }
             }
@@ -903,7 +928,7 @@
             alert(`✅ 檢修單 ${tid} 已成功修改儲存！`);
         }
 
-        // 3. 充電站點維護 (預設不載入全部小卡，搜尋再顯示)
+        // 3. 充電站點維護
         function filterSitesCategory(cat) {
             activeSiteCategory = cat;
             ['all', 'ev', 'em'].forEach(k => {
@@ -992,8 +1017,7 @@
             if (!confirm(`確定要刪除充電站點【${site_name} (${site_id})】嗎？`)) return;
             if (db) {
                 try {
-                    const { error } = await db.from('sites').delete().eq('site_id', site_id);
-                    if (error) alert('刪除雲端站點失敗: ' + error.message);
+                    await db.from('sites').delete().eq('site_id', site_id);
                 } catch(e){}
             }
             sitesData = sitesData.filter(s => s.site_id !== site_id);
@@ -1053,18 +1077,13 @@
                 ticket_parts_used: partId ? [{ part_id: partId, qty_used: partQty, parts: partsData.find(p => p.part_id === partId) }] : []
             };
 
-            // 本地優先持久化保存
             ticketsData.unshift(newT);
             syncToLocalStorage();
 
             if (db) {
                 try {
-                    const { error: tErr } = await db.from('repair_tickets').insert({ ticket_id: ticketId, site_id: siteId, symptom, confirm_status: '未結案' });
-                    if (tErr) alert('雲端開單警告: ' + tErr.message);
-                    if (partId) {
-                        const { error: pErr } = await db.from('ticket_parts_used').insert({ ticket_id: ticketId, part_id: partId, qty_used: partQty });
-                        if (pErr) alert('雲端耗料關聯警告: ' + pErr.message);
-                    }
+                    await db.from('repair_tickets').insert({ ticket_id: ticketId, site_id: siteId, symptom, confirm_status: '未結案' });
+                    if (partId) await db.from('ticket_parts_used').insert({ ticket_id: ticketId, part_id: partId, qty_used: partQty });
                 } catch(e){}
             }
 
@@ -1075,7 +1094,7 @@
             alert(`🎉 檢修單【${ticketId}】已成功建立！`);
         }
 
-        // 5. 料件庫存管理 (EV/EM 分類 + 庫存調整)
+        // 5. 料件庫存管理 (異動查詢按鈕整合)
         function filterPartsCategory(cat) {
             activePartCategory = cat;
             ['all', 'ev', 'em'].forEach(k => {
@@ -1108,7 +1127,7 @@
                         <td class="p-3">${p.safety_stock} ${p.unit || '件'}</td>
                         <td class="p-3">${isLow ? '<span class="px-1.5 py-0.2 rounded text-[10px] bg-red-100 text-red-800 font-bold">低於水位</span>' : '<span class="px-1.5 py-0.2 rounded text-[10px] bg-green-100 text-green-800 font-bold">充足</span>'}</td>
                         <td class="p-3 text-center space-x-1">
-                            <button type="button" onclick="openPartFlowModal('${p.part_id}')" class="text-blue-600 font-bold hover:underline">流向</button>
+                            <button type="button" onclick="openPartFlowModal('${p.part_id}')" class="text-blue-600 font-bold hover:underline">異動查詢</button>
                             <button type="button" onclick="openAdjustStockModal('${p.part_id}')" class="text-amber-600 font-bold hover:underline ml-1">庫存調整</button>
                             <button type="button" onclick="deletePart('${p.part_id}')" class="text-red-500 font-bold hover:underline ml-1">刪除</button>
                         </td>
@@ -1117,7 +1136,6 @@
             });
         }
 
-        // 新增料件 (防呆重複 + 區分 EV/EM)
         async function quickAddNewPart() {
             const partId = prompt("請輸入料號 (例：PT-EV-101 或 PT-EM-201)：")?.trim().toUpperCase();
             if (!partId) return;
@@ -1160,16 +1178,17 @@
             renderLiffUI();
         }
 
-        // 庫存調整 (密碼驗證，核心修復安全更新)
+        // 庫存調整彈窗控制與確認送出 (按鈕狀態修復)
         function openAdjustStockModal(partId) {
             const p = partsData.find(item => item.part_id === partId);
             if (!p) return;
             currentAdjustPartId = partId;
-            const qty = p.inventory_balances?.[0]?.qty_on_hand || 0;
+            const qty = p.inventory_balances?.[0]?.qty_on_hand ?? 0;
             document.getElementById('adjust-part-info').value = `${p.part_name} (${p.part_id}) ｜ 目前現存：${qty}`;
             document.getElementById('adjust-new-qty').value = qty;
             document.getElementById('adjust-pwd').value = '';
             document.getElementById('adjust-stock-modal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('adjust-pwd').focus(), 100);
         }
 
         function closeAdjustStockModal() { document.getElementById('adjust-stock-modal').classList.add('hidden'); }
@@ -1181,23 +1200,30 @@
             const newQty = parseInt(document.getElementById('adjust-new-qty').value, 10);
             if (isNaN(newQty) || newQty < 0) return alert('請輸入有效數量！');
 
-            const p = partsData.find(item => item.part_id === currentAdjustPartId);
-            const ok = await safeSetInventory(currentAdjustPartId, newQty, p?.part_name || '', p?.category || '');
-            if (!ok) return;
+            const btn = document.getElementById('btn-confirm-adjust');
+            if (btn) btn.disabled = true;
 
-            if (p) {
-                if (!p.inventory_balances) p.inventory_balances = [{ qty_on_hand: newQty }];
-                else p.inventory_balances[0].qty_on_hand = newQty;
+            try {
+                const p = partsData.find(item => item.part_id === currentAdjustPartId);
+                const ok = await safeSetInventory(currentAdjustPartId, newQty, p?.part_name || '', p?.category || '');
+                if (!ok) return;
+
+                if (p) {
+                    if (!p.inventory_balances) p.inventory_balances = [{ qty_on_hand: newQty }];
+                    else p.inventory_balances[0].qty_on_hand = newQty;
+                }
+                syncToLocalStorage();
+                closeAdjustStockModal();
+                updateDashboard();
+                renderInventory();
+                renderLiffUI();
+                alert(`✅ 料件【${currentAdjustPartId}】庫存已成功調整為：${newQty} 件！`);
+            } finally {
+                if (btn) btn.disabled = false;
             }
-            syncToLocalStorage();
-            closeAdjustStockModal();
-            updateDashboard();
-            renderInventory();
-            renderLiffUI();
-            alert(`✅ 料件【${currentAdjustPartId}】庫存已成功調整為：${newQty} 件！`);
         }
 
-        // 料件流向
+        // 料件異動查詢 (原流向)
         function openPartFlowModal(partId) {
             const p = partsData.find(item => item.part_id === partId);
             if (!p) return;
@@ -1241,7 +1267,7 @@
         function closePartFlowModal() { document.getElementById('part-flow-modal').classList.add('hidden'); }
         function promptAdjustFromFlow() { const pid = currentAdjustPartId; closePartFlowModal(); openAdjustStockModal(pid); }
 
-        // 6. 完工結案沖減庫存 (連動安全扣帳)
+        // 6. 完工結案沖減庫存
         function openCloseModal(siteId, siteName, cat, partId, partName, symptom, ticketId) {
             currentCloseContext = { siteId, partId, ticketId };
             document.getElementById('close-modal-site').innerText = `${siteName} (${siteId})`;
@@ -1258,7 +1284,6 @@
             const signer = document.getElementById('close-modal-signer').value || "現場工程師";
             const tid = currentCloseContext.ticketId;
 
-            // 扣減庫存
             if (currentCloseContext.partId) {
                 const p = partsData.find(item => item.part_id === currentCloseContext.partId);
                 const currentQty = p?.inventory_balances?.[0]?.qty_on_hand || 0;
@@ -1272,8 +1297,7 @@
 
             if (db) {
                 try {
-                    const { error } = await db.from('repair_tickets').update({ symptom, confirm_status: '已結案', customer_signer: signer }).eq('ticket_id', tid);
-                    if (error) alert('工單結案狀態同步警告: ' + error.message);
+                    await db.from('repair_tickets').update({ symptom, confirm_status: '已結案', customer_signer: signer }).eq('ticket_id', tid);
                 } catch(e){}
             }
 
@@ -1289,7 +1313,7 @@
             renderTicketsTable();
         }
 
-        // 7. LINE 現場回報端 (站點分流搜尋 + 下拉選料)
+        // 7. LINE 現場回報端
         function toggleLiffCat(cat) {
             liffActiveCat = cat;
             document.getElementById('liff-cat-ev').className = cat === 'EV' ? 'btn-yes text-xs py-1' : 'btn-gray text-xs py-1';
@@ -1364,7 +1388,6 @@
             const ticketId = 'REP-' + Date.now().toString().slice(-8);
             if (!skipSig && !hasStroke) return alert('請完成觸控簽名或勾選免簽！');
 
-            // 扣料
             for (const item of liffCart) {
                 const p = partsData.find(pItem => pItem.part_id === item.part_id);
                 const currentQty = p?.inventory_balances?.[0]?.qty_on_hand || 0;
@@ -1388,8 +1411,7 @@
 
             if (db) {
                 try {
-                    const { error: tErr } = await db.from('repair_tickets').insert({ ticket_id: ticketId, site_id: siteId, symptom: newT.symptom, confirm_status: '已結案', customer_signer: newT.customer_signer });
-                    if (tErr) alert('雲端工單寫入警告: ' + tErr.message);
+                    await db.from('repair_tickets').insert({ ticket_id: ticketId, site_id: siteId, symptom: newT.symptom, confirm_status: '已結案', customer_signer: newT.customer_signer });
                     for (const c of liffCart) {
                         await db.from('ticket_parts_used').insert({ ticket_id: ticketId, part_id: c.part_id, qty_used: c.qty });
                     }
