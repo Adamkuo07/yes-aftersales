@@ -781,6 +781,7 @@
         // 【LINE LIFF 初始化、本機防卡死與白名單權限邏輯】
         // =========================================================================
         async function initLiff() {
+			alert("🚀 LIFF 準備啟動！");
             const YOUR_LIFF_ID = "2013518130-JJUgrSVD"; // 👈 請確認為您的實體 liffId
             
             // 【PC 端防卡死機制】：本機 localhost 自動開通 admin 權限，免除掃碼
@@ -808,6 +809,7 @@
                     await handleLiffLoginSuccess();
                 }
             } catch (error) {
+				alert("❌ 抓不到大頭貼，錯誤原因：" + err);
                 console.error("❌ LIFF 初始化失敗：", error);
                 if (typeof initApp === 'function') await initApp();
             }
