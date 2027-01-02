@@ -310,14 +310,15 @@
                         <label class="font-bold text-gray-700 block">3. 處置說明</label>
                         <textarea id="liff-symptom" rows="2" class="input-box" placeholder="請輸入檢修處置說明..."></textarea>
                     </div>
-                    <div class="space-y-1 border-t pt-2">
+                                        <div class="space-y-1 border-t pt-2">
                         <div class="flex justify-between items-center">
                             <label class="font-bold text-gray-700">4. 顧客簽名</label>
                             <button type="button" onclick="clearSignatureCanvas()" class="text-[10px] text-red-500 font-bold">清除重簽</button>
                         </div>
-                        <div class="relative bg-white border rounded-lg h-20 overflow-hidden flex items-center justify-center">
+                        <!-- 🚀 這裡的 h-20 已經改為 h-50，高度拉高 2.5 倍，簽名更順手 -->
+                        <div class="relative bg-white border rounded-lg h-50 overflow-hidden flex items-center justify-center">
                             <canvas id="signature-canvas" style="touch-action: none;" class="absolute top-0 left-0 w-full h-full cursor-crosshair"></canvas>
-                            <span id="canvas-placeholder" class="text-[10px] text-gray-400 pointer-events-none select-none">觸控手寫簽名</span>
+                            <span id="canvas-placeholder" class="text-[10px] text-gray-400 pointer-events-none select-none">觸控手寫簽名（寬敞手寫區）</span>
                         </div>
                         <div class="flex items-center space-x-1.5 mt-1">
                             <input type="checkbox" id="skip-signature" onchange="toggleSignatureRequirement(this)" class="rounded text-[#009A3E]">
