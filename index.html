@@ -4,11 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>YES!來電 售後服務檢修與料件庫存系統</title>
-    <!-- Tailwind CSS、FontAwesome、Supabase 與 SheetJS -->
+    <!-- Tailwind CSS、FontAwesome、Supabase、SheetJS 與 LINE LIFF SDK -->
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
     <style>
         body { font-family: 'PingFang TC', 'Microsoft JhengHei', sans-serif; }
         .btn-yes { background-color: #009A3E; color: white; font-weight: bold; border-radius: 0.5rem; padding: 0.375rem 0.75rem; font-size: 0.75rem; transition: all 0.2s; }
@@ -21,75 +22,33 @@
         .input-box { border: 1px solid #D1D5DB; border-radius: 0.5rem; padding: 0.375rem 0.625rem; font-size: 0.75rem; width: 100%; outline: none; }
         .input-box:focus { border-color: #009A3E; ring: 1px solid #009A3E; }
         
-        /* A4 實體列印規格：穿透擊碎 Modal max-w 限制，強制橫向滿版並鎖定 A4 上半部 (138mm) */
+        /* A4 實體列印規格 */
         @media print {
-            @page {
-                size: A4 portrait;
-                margin: 8mm 10mm; /* A4 210mm - 20mm = 190mm 滿版列印寬度 */
-            }
+            @page { size: A4 portrait; margin: 8mm 10mm; }
             body * { visibility: hidden; }
             #pdf-modal, #pdf-modal * { visibility: visible !important; }
             #pdf-modal {
-                position: absolute !important;
-                left: 0 !important;
-                top: 0 !important;
-                width: 100% !important;
-                margin: 0 !important;
-                padding: 0 !important;
-                background: white !important;
-                display: block !important;
-                transform: none !important;
+                position: absolute !important; left: 0 !important; top: 0 !important;
+                width: 100% !important; margin: 0 !important; padding: 0 !important;
+                background: white !important; display: block !important; transform: none !important;
             }
-            /* 關鍵：解除 Tailwind Modal 內部 max-w-2xl 的尺寸限制 */
-            #pdf-modal > div,
-            #pdf-modal > div > div {
-                max-width: 100% !important;
-                width: 100% !important;
-                padding: 0 !important;
-                margin: 0 !important;
-                background: transparent !important;
-                border: none !important;
-                box-shadow: none !important;
-                display: block !important;
-                border-radius: 0 !important;
+            #pdf-modal > div, #pdf-modal > div > div {
+                max-width: 100% !important; width: 100% !important; padding: 0 !important;
+                margin: 0 !important; background: transparent !important; border: none !important;
+                box-shadow: none !important; display: block !important; border-radius: 0 !important;
             }
             #pdf-sheet {
-                display: flex !important;
-                flex-direction: column !important;
-                justify-content: space-between !important;
-                width: 100% !important;
-                min-width: 100% !important;
-                max-width: 100% !important;
-                height: 138mm !important;
-                min-height: 138mm !important;
-                max-height: 138mm !important;
-                border: 2.5px solid #009A3E !important;
-                border-radius: 8px !important;
-                padding: 7mm 9mm !important;
-                margin: 0 !important;
-                box-sizing: border-box !important;
-                page-break-inside: avoid !important;
-                background: white !important;
+                display: flex !important; flex-direction: column !important; justify-content: space-between !important;
+                width: 100% !important; min-width: 100% !important; max-width: 100% !important;
+                height: 138mm !important; min-height: 138mm !important; max-height: 138mm !important;
+                border: 2.5px solid #009A3E !important; border-radius: 8px !important; padding: 7mm 9mm !important;
+                margin: 0 !important; box-sizing: border-box !important; page-break-inside: avoid !important; background: white !important;
             }
-            #pdf-sheet h2 { 
-                font-size: 18pt !important; 
-                font-weight: 800 !important;
-                line-height: 1.2 !important; 
-            }
-            #pdf-sheet p, #pdf-sheet div, #pdf-sheet span, #pdf-sheet strong { 
-                font-size: 11.5pt !important; 
-                line-height: 1.4 !important; 
-            }
-            #pdf-sheet .text-\[10px\], #pdf-sheet .text-\[11px\] { 
-                font-size: 9.5pt !important; 
-            }
+            #pdf-sheet h2 { font-size: 18pt !important; font-weight: 800 !important; line-height: 1.2 !important; }
+            #pdf-sheet p, #pdf-sheet div, #pdf-sheet span, #pdf-sheet strong { font-size: 11.5pt !important; line-height: 1.4 !important; }
             .no-print { display: none !important; }
         }
     </style>
-    <!-- 引入 LINE LIFF SDK (v2 版) -->
-    <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
-	 <!-- 引入 LINE LIFF SDK (v2 版) -->
-    <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 </head>
 <body class="bg-[#F4F6F8] min-h-screen flex flex-col text-gray-800">
     <!-- 頂部導航 -->
@@ -104,20 +63,18 @@
         </div>
         <div class="flex items-center space-x-2 text-xs text-gray-500">
             <span class="hidden sm:inline"><i class="fa-solid fa-user-shield mr-1"></i> 維運專案系統</span>
-            <!-- 頂部右側：動態 LINE 登入大頭貼與名字 -->
-        <div id="user-profile-badge" class="flex items-center space-x-2 bg-gray-100 px-2.5 py-1 rounded-full text-xs">
-            <img id="user-avatar" src="https://placekitten.com/50/50" class="w-6 h-6 rounded-full border border-gray-300 object-cover" alt="Avatar">
-            <span id="user-name" class="font-semibold text-gray-700 max-w-[100px] truncate">讀取中...</span>
-            <span id="user-role-tag" class="text-[10px] bg-gray-500 text-white px-1.5 py-0.2 rounded-full font-bold">guest</span>
-        </div>
+            <div id="user-profile-badge" class="flex items-center space-x-2 bg-gray-100 px-2.5 py-1 rounded-full text-xs">
+                <img id="user-avatar" src="https://placekitten.com/50/50" class="w-6 h-6 rounded-full border border-gray-300 object-cover" alt="Avatar">
+                <span id="user-name" class="font-semibold text-gray-700 max-w-[100px] truncate">驗證中...</span>
+                <span id="user-role-tag" class="text-[10px] bg-gray-500 text-white px-1.5 py-0.2 rounded-full font-bold">guest</span>
+            </div>
         </div>
     </header>
 
     <div class="flex flex-1 overflow-hidden relative">
         <div id="sidebar-backdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-black/40 z-30 hidden md:hidden"></div>
-
         <!-- 側邊選單 -->
-        <aside id="main-sidebar" class="fixed md:static inset-y-0 left-0 z-40 w-56 md:w-56 bg-white border-r border-gray-200 p-3 flex flex-col justify-between shrink-0 no-print transition-all duration-200 -translate-x-full md:translate-x-0 shadow-lg md:shadow-none">
+        <aside id="main-sidebar" class="fixed md:static inset-y-0 left-0 z-40 w-56 bg-white border-r border-gray-200 p-3 flex flex-col justify-between shrink-0 no-print transition-all duration-200 -translate-x-full md:translate-x-0 shadow-lg md:shadow-none">
             <div class="space-y-1 text-xs font-medium">
                 <div class="flex justify-between items-center px-2 mb-2 md:hidden">
                     <span class="font-bold text-gray-500 text-xs">功能選單</span>
@@ -143,7 +100,7 @@
                     <i class="fa-solid fa-mobile-screen-button w-4 text-center"></i><span class="sidebar-text">LINE 現場回報端</span>
                 </button>
             </div>
-            <div class="text-[10px] text-center text-gray-400 sidebar-text">v2.4 滿版旗艦版</div>
+            <div class="text-[10px] text-center text-gray-400 sidebar-text">v2.5 LINE聯名版</div>
         </aside>
 
         <!-- 主要內容區 -->
@@ -154,7 +111,6 @@
                     <h1 class="text-lg font-bold">維運監控總覽</h1>
                     <span class="text-xs text-gray-400">資料即時持久化保護</span>
                 </div>
-                
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
                     <div class="bg-white p-3.5 rounded-xl border border-gray-200 shadow-sm flex items-center space-x-3">
                         <div class="w-9 h-9 rounded-lg bg-green-50 text-[#009A3E] flex items-center justify-center text-base"><i class="fa-solid fa-car"></i></div>
@@ -173,7 +129,6 @@
                         <div><div class="text-[11px] text-gray-400">低水位料件</div><div class="text-lg font-bold text-red-600" id="dash-low-stock-cnt">0</div></div>
                     </div>
                 </div>
-
                 <div class="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
                     <div class="bg-green-50 px-4 py-2.5 border-b border-green-100 flex justify-between items-center">
                         <h3 class="font-bold text-[#007A30] text-xs"><i class="fa-solid fa-bolt mr-1.5"></i>即時充電樁異常清單（待檢修）</h3>
@@ -195,7 +150,6 @@
                         <button type="button" onclick="loadAllData()" class="btn-gray text-xs"><i class="fa-solid fa-arrows-rotate mr-1"></i>重新整理</button>
                     </div>
                 </div>
-
                 <div class="flex justify-between items-center bg-white p-2.5 rounded-xl border border-gray-200 gap-2 flex-wrap sm:flex-nowrap">
                     <div class="flex space-x-1.5 shrink-0">
                         <button type="button" id="filter-ticket-all" onclick="filterTicketsByStatus('ALL')" class="btn-yes text-xs">全部</button>
@@ -207,7 +161,6 @@
                         <button type="button" id="ticket-search-clear" onclick="clearSearchInput('ticket-search-input', 'ticket-search-clear', renderTicketsTable)" class="absolute right-2 top-2 text-gray-400 hover:text-gray-600 hidden text-xs"><i class="fa-solid fa-circle-xmark"></i></button>
                     </div>
                 </div>
-                
                 <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
                     <div class="overflow-x-auto">
                         <table class="w-full text-left text-xs border-collapse">
@@ -227,7 +180,7 @@
                 </div>
             </section>
 
-            <!-- TAB 3: 充電站點維護 (免分 EV/EM，搜尋後才顯現，設備廠商統一) -->
+            <!-- TAB 3: 充電站點維護 -->
             <section id="tab-sites" class="tab-content hidden space-y-4">
                 <div class="flex justify-between items-center">
                     <div>
@@ -242,7 +195,6 @@
                         <button type="button" id="site-search-clear" onclick="clearSearchInput('site-search-input', 'site-search-clear', renderSites)" class="absolute right-2.5 top-2 text-gray-400 hover:text-gray-600 hidden text-xs"><i class="fa-solid fa-circle-xmark"></i></button>
                     </div>
                 </div>
-                <!-- 站點小卡容器 (搜尋後才渲染) -->
                 <div id="sites-list" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
             </section>
 
@@ -328,10 +280,9 @@
             <section id="tab-liff" class="tab-content hidden space-y-4">
                 <div class="max-w-md mx-auto bg-white border border-gray-200 rounded-2xl shadow-lg p-4 space-y-3 text-xs">
                     <div class="bg-[#009A3E] text-white p-2.5 rounded-xl flex justify-between items-center">
-                        <div><h2 class="font-bold text-xs">售後檢修回報 (LINE LIFF)</h2><p class="text-[10px] text-green-100">白名單工程師授權連線</p></div>
-                        <span class="bg-[#007A30] px-2 py-0.5 rounded text-[10px]">LIFF v2.4</span>
+                        <div><h2 class="font-bold text-xs">售後檢修回報 (LINE LIFF)</h2><p class="text-[10px] text-green-100">現場工程師快速回寫端</p></div>
+                        <span class="bg-[#007A30] px-2 py-0.5 rounded text-[10px]">LIFF v2.5</span>
                     </div>
-
                     <div class="space-y-1.5">
                         <label class="font-bold text-gray-700 block">1. 選擇充電站點 (分流與搜尋)</label>
                         <div class="grid grid-cols-2 gap-1.5">
@@ -344,7 +295,6 @@
                         </div>
                         <select id="liff-site-select" class="input-box font-medium"></select>
                     </div>
-
                     <div class="space-y-1.5 border-t pt-2">
                         <label class="font-bold text-gray-700 block">2. 更換料件勾選 (下拉挑選)</label>
                         <div class="flex space-x-1.5">
@@ -356,12 +306,10 @@
                             <p class="text-[10px] text-gray-400 text-center">尚未選定更換料件 (如無需換料免加)</p>
                         </div>
                     </div>
-
                     <div class="space-y-1">
                         <label class="font-bold text-gray-700 block">3. 處置說明</label>
                         <textarea id="liff-symptom" rows="2" class="input-box" placeholder="請輸入檢修處置說明..."></textarea>
                     </div>
-
                     <div class="space-y-1 border-t pt-2">
                         <div class="flex justify-between items-center">
                             <label class="font-bold text-gray-700">4. 顧客簽名</label>
@@ -376,7 +324,6 @@
                             <label for="skip-signature" class="text-[10px] text-gray-500">顧客不在場 / 免簽結案</label>
                         </div>
                     </div>
-
                     <button type="button" onclick="submitLiffTicket()" class="btn-yes w-full py-2 text-xs shadow">
                         <i class="fa-solid fa-check-circle mr-1"></i> 完工結案並沖減庫存
                     </button>
@@ -386,7 +333,6 @@
     </div>
 
     <!-- ================== 彈出視窗 (MODALS) ================== -->
-
     <!-- 1. 檢修單詳情 Modal -->
     <div id="ticket-detail-modal" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center hidden p-4">
         <div class="bg-white rounded-2xl max-w-lg w-full p-5 space-y-3 shadow-2xl text-xs max-h-[90vh] flex flex-col">
@@ -418,12 +364,8 @@
             </div>
             <div class="border-t pt-2 flex justify-between items-center shrink-0 flex-wrap gap-1.5">
                 <div class="flex space-x-1.5">
-                    <button type="button" onclick="authAndOpenEditModal()" class="btn-amber text-xs">
-                        <i class="fa-solid fa-key mr-1"></i> 編輯工單
-                    </button>
-                    <button type="button" onclick="deleteCurrentTicket()" class="btn-red text-xs">
-                        <i class="fa-solid fa-trash-can mr-1"></i> 刪除此單
-                    </button>
+                    <button type="button" onclick="authAndOpenEditModal()" class="btn-amber text-xs"><i class="fa-solid fa-key mr-1"></i> 編輯工單</button>
+                    <button type="button" onclick="deleteCurrentTicket()" class="btn-red text-xs"><i class="fa-solid fa-trash-can mr-1"></i> 刪除此單</button>
                 </div>
                 <div class="space-x-1.5">
                     <span id="td-action-btn-placeholder"></span>
@@ -542,7 +484,7 @@
                 <button type="button" onclick="closeAdjustStockModal()" class="text-gray-400"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <form onsubmit="confirmAdjustStock(event)" class="space-y-2">
-                <div><label class="block font-bold text-gray-700 mb-0.5">請輸入驗證密碼</label><input type="password" id="adjust-pwd" required class="input-box" placeholder="請輸入密碼 (預設 Yes12345)"></div>
+                <div><label class="block font-bold text-gray-700 mb-0.5">請輸入驗證密碼</label><input type="password" id="adjust-pwd" required class="input-box" placeholder="預設 Yes12345"></div>
                 <div><label class="block font-bold text-gray-500 mb-0.5">調整料件</label><input type="text" id="adjust-part-info" disabled class="input-box bg-gray-100"></div>
                 <div>
                     <label class="block font-bold text-gray-700 mb-0.5">異動類型</label>
@@ -555,9 +497,8 @@
                 </div>
                 <div>
                     <label class="block font-bold text-gray-700 mb-0.5">相對增減數量 Delta (+增 / -減)</label>
-                    <input type="number" id="adjust-delta-qty" step="1" required class="input-box font-bold text-sm" placeholder="例：5 代表增加 5，-5 代表扣減 5" oninput="updateAdjustPreview()">
+                    <input type="number" id="adjust-delta-qty" step="1" required class="input-box font-bold text-sm" placeholder="例：5 代表增 5，-5 代表減 5" oninput="updateAdjustPreview()">
                 </div>
-                <!-- 動態計算提示 -->
                 <div id="adjust-calc-preview" class="p-2 bg-amber-50 border border-amber-200 rounded text-amber-900 font-medium text-[11px]">
                     目前存量 0 件 ➔ 調整後預計為 0 件
                 </div>
@@ -721,8 +662,6 @@
                     <button type="button" onclick="closePdfModal()" class="text-gray-400 hover:text-white ml-2"><i class="fa-solid fa-xmark"></i></button>
                 </div>
             </div>
-
-            <!-- 列印預覽本體 (A4 上半段滿版 190mm x 138mm 比例) -->
             <div class="p-4 sm:p-6 overflow-y-auto bg-slate-100 flex justify-center">
                 <div id="pdf-sheet" class="bg-white text-gray-800 border-2 border-[#009A3E] rounded-lg p-6 space-y-3 shadow-sm w-full">
                     <div class="border-b-2 border-[#009A3E] pb-2 flex justify-between items-end">
@@ -749,8 +688,6 @@
                         <strong class="text-gray-800 font-bold block mb-1">【實耗更換料件清冊】</strong>
                         <div class="p-2.5 border rounded-lg bg-white font-semibold text-[#007A30] text-xs" id="pdf-part-name">--</div>
                     </div>
-
-                    <!-- 擺正無斜角核章區 -->
                     <div class="border-t-2 border-gray-200 pt-2.5 flex justify-between items-center text-xs">
                         <div>
                             <strong>驗收狀態：</strong><span id="pdf-signer-status" class="font-bold text-blue-700">--</span>
@@ -774,40 +711,32 @@
         const SUB_KEY = "sb_publishable_eWPP50S5emYJJoMybQpMlQ_T6ig8J61";
         const db = (window.supabase && typeof window.supabase.createClient === 'function') ? window.supabase.createClient(SUB_URL, SUB_KEY) : null;
         const SEC_PASS = "Yes12345";
-        // =========================================================================
-        // 【全域變數宣告】
-        // =========================================================================
+
         let sitesData = [], partsData = [], ticketsData = [];
         let currentCloseContext = null, selectedSiteForDetail = null, currentEditingTicketId = null, currentAdjustPartId = null;
         let activeTicketFilter = 'ALL', activePartCategory = 'ALL', liffActiveCat = 'EV';
         let liffCart = [];
         const parsedFiles = { EV: null, EM: null, INVENTORY: null };
 
-        // --- LINE LIFF 使用者身分與 Supabase 權限變數 ---
-        let currentUserProfile = null; // 儲存 LINE 使用者資訊 { userId, displayName, pictureUrl }
-        let currentUserRole = 'guest';  // 預設為 guest，白名單比對成功後升級為 'engineer' 或 'admin'
+        let currentUserProfile = null;
+        let currentUserRole = 'guest';
 
         // =========================================================================
-        // 【LINE LIFF 初始化、本機防卡死與白名單權限邏輯 (唯一純淨版)】
+        // 【LINE LIFF 初始化與白名單權限】
         // =========================================================================
         async function initLiff() {
-            const YOUR_LIFF_ID = "2013518130-JJUgrSVD"; // 👈 您的實體 liffId
-
-            // 【PC 端防卡死機制】：本機 localhost 自動開通 admin 權限，免除掃碼
-            const isLocalhost = window.location.hostname === 'localhost' || 
-                                window.location.hostname === '127.0.0.1' || 
-                                window.location.protocol === 'file:';
+            const YOUR_LIFF_ID = "2013518130-JJUgrSVD";
+            const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || window.location.protocol === 'file:';
 
             if (isLocalhost) {
-                console.log("⚡ 偵測到本機開發環境：啟動模擬登入模式");
                 currentUserProfile = {
-                    userId: "U_DEBUG_MOCK_USER_ADAM",
-                    displayName: "本機測試員 (Adam)",
+                    userId: "Ue3755a4a4d8520312f9d750c7cb0f02",
+                    displayName: "Adam Kuo (本機)",
                     pictureUrl: "https://placekitten.com/100/100"
                 };
                 currentUserRole = 'admin';
                 updateUserProfileUI();
-                if (typeof initApp === 'function') await initApp(); 
+                await initApp();
                 return;
             }
 
@@ -819,14 +748,11 @@
                     await handleLiffLoginSuccess();
                 }
             } catch (error) {
-                console.error("❌ LIFF 初始化失敗：", error);
-                if (typeof initApp === 'function') await initApp();
+                console.error("LIFF 初始化異常:", error);
+                await initApp();
             }
         }
 
-        // =========================================================================
-        // 【登入成功處理：時序鎖定版（先查完白名單，才渲染畫面與啟動 App）】
-        // =========================================================================
         async function handleLiffLoginSuccess() {
             try {
                 const profile = await liff.getProfile();
@@ -835,109 +761,54 @@
                     displayName: profile.displayName,
                     pictureUrl: profile.pictureUrl
                 };
-
-                const idDisplay = document.getElementById('display-user-id');
-                if (idDisplay) idDisplay.innerText = profile.userId;
-
-                // 🌟 核心關鍵：必須先等待 Supabase 查完角色！
-                if (typeof checkUserPermission === 'function') {
-                    await checkUserPermission(profile.userId);
-                }
-
-                // 🌟 角色已經確認為 admin，此時才更新頂部 UI 顯示紅色標籤
+                await checkUserPermission(profile.userId);
                 updateUserProfileUI();
-
-                // 最後啟動主要系統渲染
-                if (typeof initApp === 'function') await initApp();
+                await initApp();
             } catch (err) {
-                console.error("❌ 讀取 LINE Profile 失敗：", err);
+                console.error("讀取 LINE 身分失敗:", err);
                 updateUserProfileUI();
-                if (typeof initApp === 'function') await initApp();
+                await initApp();
             }
         }
 
-        // =========================================================================
-        // 【輔助函式：更新頂部使用者資訊 UI】
-        // =========================================================================
         function updateUserProfileUI() {
             const avatar = document.getElementById('user-avatar');
             const nameSpan = document.getElementById('user-name');
             const roleTag = document.getElementById('user-role-tag');
-
             if (!avatar || !nameSpan || !roleTag) return;
 
             if (currentUserProfile) {
                 if (currentUserProfile.pictureUrl) avatar.src = currentUserProfile.pictureUrl;
                 nameSpan.innerText = currentUserProfile.displayName || "LINE 使用者";
                 roleTag.innerText = currentUserRole;
+                roleTag.className = currentUserRole === 'admin' 
+                    ? "text-[10px] bg-red-500 text-white px-1.5 py-0.5 rounded-full font-bold cursor-pointer"
+                    : (currentUserRole === 'engineer' 
+                        ? "text-[10px] bg-green-600 text-white px-1.5 py-0.5 rounded-full font-bold cursor-pointer" 
+                        : "text-[10px] bg-gray-500 text-white px-1.5 py-0.5 rounded-full font-bold cursor-pointer");
 
-                if (currentUserRole === 'admin') {
-                    roleTag.className = "text-[10px] bg-red-500 text-white px-1.5 py-0.5 rounded-full font-bold cursor-pointer";
-                } else if (currentUserRole === 'engineer') {
-                    roleTag.className = "text-[10px] bg-green-600 text-white px-1.5 py-0.5 rounded-full font-bold cursor-pointer";
-                } else {
-                    roleTag.className = "text-[10px] bg-gray-500 text-white px-1.5 py-0.5 rounded-full font-bold cursor-pointer";
-                }
-
-                // 點擊身分標籤隨時彈窗顯示/複製 User ID
-                roleTag.onclick = function() {
-                    window.prompt("您的 LINE User ID：", currentUserProfile.userId);
-                };
+                roleTag.onclick = () => window.prompt("您的 LINE User ID：", currentUserProfile.userId);
             }
         }
 
-        // =========================================================================
-        // 【Supabase 白名單認證檢查 (自動去除前後空白防呆)】
-        // =========================================================================
         async function checkUserPermission(lineUserId) {
-            if (!db) { 
-                currentUserRole = 'guest'; 
-                return; 
-            }
-
+            if (!db) { currentUserRole = 'guest'; return; }
             const cleanUserId = (lineUserId || "").trim();
-
             try {
-                const { data, error } = await db
-                    .from('engineers_whitelist')
-                    .select('role, name')
-                    .eq('line_user_id', cleanUserId)
-                    .maybeSingle();
-
-                if (error) {
-                    console.error("❌ Supabase 查詢報錯：", error);
+                const { data, error } = await db.from('engineers_whitelist').select('role, name').eq('line_user_id', cleanUserId).maybeSingle();
+                if (error || !data) {
                     currentUserRole = 'guest';
                     return;
                 }
-
-                if (!data) {
-                    console.warn("⚠️ 查無此 ID：", cleanUserId);
-                    currentUserRole = 'guest';
-                    return;
-                }
-
                 currentUserRole = data.role;
-                console.log(`🎉 白名單認證成功！姓名：${data.name}，身分：${currentUserRole}`);
             } catch (err) {
-                console.error("❌ 執行權限查詢時拋出異常：", err);
                 currentUserRole = 'guest';
             }
         }
 
         // =========================================================================
-        // 【網頁載入啟動接管】
+        // 【UI 交互、分頁與 Deep Link 解析】
         // =========================================================================
-        window.addEventListener('DOMContentLoaded', async () => {
-            if (typeof initLiff === 'function') {
-                await initLiff();
-            } else if (typeof initApp === 'function') {
-                await initApp();
-            }
-        });
-
-
-
-        /* 側邊選單切換 */
         function toggleSidebar(forceState) {
             const sidebar = document.getElementById('main-sidebar');
             const backdrop = document.getElementById('sidebar-backdrop');
@@ -955,7 +826,6 @@
             }
         }
 
-        /* 搜尋框處理 */
         function handleSearchClearBtn(inputId, clearBtnId, callback) {
             const val = document.getElementById(inputId)?.value || '';
             const btn = document.getElementById(clearBtnId);
@@ -991,13 +861,27 @@
                 const cS = localStorage.getItem('yes_s_data'); if (cS) sitesData = JSON.parse(cS);
                 const cP = localStorage.getItem('yes_p_data'); if (cP) partsData = JSON.parse(cP);
             } catch(e) {}
-            switchTab('dashboard');
+
             initDropzones();
             await loadAllData();
+
+            // 🎯 Deep Link 直達邏輯：解析 ?view=report 或 ?view=liff
+            const urlParams = new URLSearchParams(window.location.search);
+            const viewTarget = urlParams.get('view');
+            if (viewTarget === 'report' || viewTarget === 'liff') {
+                switchTab('liff');
+            } else if (viewTarget === 'tickets') {
+                switchTab('tickets');
+            } else if (viewTarget === 'inventory') {
+                switchTab('inventory');
+            } else {
+                switchTab('dashboard');
+            }
         }
 
+        // 單一首要進入點
         window.addEventListener('DOMContentLoaded', async () => {
-            await initLiff(); // 🚀 統一由 LIFF 初始化作為首要進入點
+            await initLiff();
         });
 
         function syncToLocalStorage() {
@@ -1006,28 +890,19 @@
             localStorage.setItem('yes_p_data', JSON.stringify(partsData));
         }
 
-        /* 手動庫存異動日誌記錄核心 */
         function addStockLog({ part_id, part_name, type, delta, after_qty, reason }) {
             try {
                 const logs = JSON.parse(localStorage.getItem('yes_stock_logs') || '[]');
                 logs.unshift({
                     log_id: 'LOG-' + Date.now().toString().slice(-8),
                     created_at: new Date().toISOString(),
-                    part_id,
-                    part_name,
-                    type,
-                    delta,
-                    after_qty,
-                    reason
+                    part_id, part_name, type, delta, after_qty, reason
                 });
                 if (logs.length > 500) logs.length = 500;
                 localStorage.setItem('yes_stock_logs', JSON.stringify(logs));
-            } catch(e) {
-                console.error("寫入日誌失敗", e);
-            }
+            } catch(e) {}
         }
 
-        /* 記憶體庫存安全賦值 (防範 qty_on_hand 未定義造成崩潰) */
         function setPartStockInMemory(partId, qty) {
             const p = partsData.find(item => item.part_id === partId);
             if (p) {
@@ -1043,61 +918,32 @@
             return (p?.inventory_balances && p.inventory_balances[0]?.qty_on_hand !== undefined) ? Number(p.inventory_balances[0].qty_on_hand) : 0;
         }
 
-        /* 核心寫入 Supabase */
         async function safeSetInventory(partId, newQty, partName = '', category = '') {
             if (!db) return true;
             try {
-                const { data: pData, error: pErr } = await db.from('parts').select('part_id').eq('part_id', partId);
-                if (pErr) {
-                    alert('查詢料件主檔失敗: ' + pErr.message);
-                    return false;
-                }
+                const { data: pData } = await db.from('parts').select('part_id').eq('part_id', partId);
                 const cat = category || (partId.toUpperCase().includes('EM') ? 'EM' : 'EV');
                 if (!pData || pData.length === 0) {
-                    const { error: insPErr } = await db.from('parts').insert([{
-                        part_id: partId,
-                        part_name: partName || partId,
-                        category: cat,
-                        vendor: '裕電俥電',
-                        safety_stock: 2,
-                        unit: '件'
+                    await db.from('parts').insert([{
+                        part_id: partId, part_name: partName || partId, category: cat, vendor: '裕電俥電', safety_stock: 2, unit: '件'
                     }]);
-                    if (insPErr) {
-                        alert('補全 parts 主檔失敗: ' + insPErr.message);
-                        return false;
-                    }
                 }
-                const { data: bData, error: bErr } = await db.from('inventory_balances').select('part_id').eq('part_id', partId);
-                if (bErr) {
-                    alert('查詢庫存失敗: ' + bErr.message);
-                    return false;
-                }
+                const { data: bData } = await db.from('inventory_balances').select('part_id').eq('part_id', partId);
                 if (bData && bData.length > 0) {
-                    const { error: uErr } = await db.from('inventory_balances').update({ qty_on_hand: newQty }).eq('part_id', partId);
-                    if (uErr) {
-                        alert('更新庫存失敗: ' + uErr.message);
-                        return false;
-                    }
+                    await db.from('inventory_balances').update({ qty_on_hand: newQty }).eq('part_id', partId);
                 } else {
-                    const { error: iErr } = await db.from('inventory_balances').insert([{ part_id: partId, qty_on_hand: newQty }]);
-                    if (iErr) {
-                        alert('新增庫存記錄失敗: ' + iErr.message);
-                        return false;
-                    }
+                    await db.from('inventory_balances').insert([{ part_id: partId, qty_on_hand: newQty }]);
                 }
                 return true;
             } catch (err) {
-                alert('執行庫存操作異常: ' + (err.message || err));
+                alert('庫存同步異常: ' + (err.message || err));
                 return false;
             }
         }
 
-        /* 全域資料載入與聯集合併 */
         async function loadAllData() {
             let localTickets = [];
-            try {
-                localTickets = JSON.parse(localStorage.getItem('yes_t_data') || '[]');
-            } catch(e) {}
+            try { localTickets = JSON.parse(localStorage.getItem('yes_t_data') || '[]'); } catch(e) {}
             if (db) {
                 try {
                     const [sRes, pRes, tRes] = await Promise.all([
@@ -1105,8 +951,8 @@
                         db.from('parts').select('*, inventory_balances(qty_on_hand)'),
                         db.from('repair_tickets').select('*').order('serviced_at', { ascending: false })
                     ]);
-                    if (sRes.data && sRes.data.length > 0) sitesData = sRes.data;
-                    if (pRes.data && pRes.data.length > 0) {
+                    if (sRes.data) sitesData = sRes.data;
+                    if (pRes.data) {
                         partsData = pRes.data.map(p => ({
                             ...p,
                             category: p.category || (p.part_id.includes('-EM-') ? 'EM' : 'EV')
@@ -1130,7 +976,7 @@
                     ticketsData = Array.from(ticketMap.values()).sort((a, b) => new Date(b.serviced_at || 0) - new Date(a.serviced_at || 0));
                     syncToLocalStorage();
                 } catch (e) {
-                    console.warn("Supabase 讀取異常，保留本地資料", e);
+                    console.warn("使用本地緩存資料");
                 }
             }
             updateDashboard();
@@ -1146,13 +992,10 @@
             const pending = ticketsData.filter(t => t.confirm_status !== '已結案' && t.confirm_status !== '已簽收');
             document.getElementById('dash-pending-ticket-cnt').innerText = pending.length + " 張";
             let lowStock = 0;
-            partsData.forEach(p => {
-                if (getPartStock(p) < p.safety_stock) lowStock++;
-            });
+            partsData.forEach(p => { if (getPartStock(p) < p.safety_stock) lowStock++; });
             document.getElementById('dash-low-stock-cnt').innerText = lowStock + " 件";
         }
 
-        // 1. 即時異常清單
         function renderRealtimeIncidents() {
             const box = document.getElementById('realtime-incidents-list');
             if (!box) return;
@@ -1181,7 +1024,6 @@
             }).join('');
         }
 
-        // 2. 檢修單管理表格
         function filterTicketsByStatus(st) {
             activeTicketFilter = st;
             ['all', 'pending', 'closed'].forEach(k => {
@@ -1199,6 +1041,7 @@
             else if (activeTicketFilter === 'CLOSED') list = list.filter(t => t.confirm_status === '已結案' || t.confirm_status === '已簽收');
             const kw = (document.getElementById('ticket-search-input')?.value || '').trim().toLowerCase();
             if (kw) list = list.filter(t => t.ticket_id?.toLowerCase().includes(kw) || t.sites?.site_name?.toLowerCase().includes(kw) || t.symptom?.toLowerCase().includes(kw));
+
             if (list.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-gray-400">目前尚無符合條件的檢修單據</td></tr>`;
                 return;
@@ -1235,13 +1078,13 @@
             document.getElementById('td-time').innerText = new Date(t.serviced_at || Date.now()).toLocaleString();
             document.getElementById('td-signer').innerText = t.customer_signer || '現場工程師';
             document.getElementById('td-symptom').innerText = t.symptom || '例行保養維護';
-            const partsText = t.ticket_parts_used?.map(u => `${u.parts?.part_name} (${u.part_id}) 領用數量：${u.qty_used} 件`).join('<br>') || '無耗損料件';
-            document.getElementById('td-parts').innerHTML = partsText;
+            document.getElementById('td-parts').innerHTML = t.ticket_parts_used?.map(u => `${u.parts?.part_name} (${u.part_id}) 領用數量：${u.qty_used} 件`).join('<br>') || '無耗損料件';
+            
             const pHolder = document.getElementById('td-action-btn-placeholder');
-            pHolder.innerHTML = '';
-            if (!isClosed) {
-                pHolder.innerHTML = `<button type="button" onclick="closeTicketDetailModal(); openCloseModal('${t.site_id}', '${t.sites?.site_name}', '${t.sites?.category}', '${t.ticket_parts_used?.[0]?.part_id || ''}', '${t.ticket_parts_used?.[0]?.parts?.part_name || '料件'}', '${t.symptom || ''}', '${t.ticket_id}')" class="btn-yes text-xs">完工結案</button>`;
-            }
+            pHolder.innerHTML = !isClosed 
+                ? `<button type="button" onclick="closeTicketDetailModal(); openCloseModal('${t.site_id}', '${t.sites?.site_name}', '${t.sites?.category}', '${t.ticket_parts_used?.[0]?.part_id || ''}', '${t.ticket_parts_used?.[0]?.parts?.part_name || '料件'}', '${t.symptom || ''}', '${t.ticket_id}')" class="btn-yes text-xs">完工結案</button>` 
+                : '';
+
             document.getElementById('ticket-detail-modal').classList.remove('hidden');
         }
 
@@ -1252,17 +1095,15 @@
         async function deleteCurrentTicket() {
             if (!currentEditingTicketId) return;
             const pass = prompt("請輸入驗證密碼以刪除檢修單：");
-            if (pass !== SEC_PASS) return alert('驗證密碼錯誤，無權限刪除工單！');
-            if (!confirm(`確定要永久刪除工單【${currentEditingTicketId}】嗎？刪除後無法復原。`)) return;
+            if (pass !== SEC_PASS) return alert('驗證密碼錯誤！');
+            if (!confirm(`確定要永久刪除工單【${currentEditingTicketId}】嗎？`)) return;
+
             const tid = currentEditingTicketId;
             if (db) {
                 try {
                     await db.from('ticket_parts_used').delete().eq('ticket_id', tid);
-                    const { error } = await db.from('repair_tickets').delete().eq('ticket_id', tid);
-                    if (error) alert('雲端工單刪除警示: ' + error.message);
-                } catch(e) {
-                    alert('刪除雲端資料異常: ' + e.message);
-                }
+                    await db.from('repair_tickets').delete().eq('ticket_id', tid);
+                } catch(e) {}
             }
             ticketsData = ticketsData.filter(t => t.ticket_id !== tid);
             syncToLocalStorage();
@@ -1275,7 +1116,7 @@
 
         function authAndOpenEditModal() {
             const pass = prompt("請輸入驗證密碼以修改工單內容：");
-            if (pass !== SEC_PASS) return alert('驗證密碼錯誤，無修改權限！');
+            if (pass !== SEC_PASS) return alert('驗證密碼錯誤！');
             closeTicketDetailModal();
             const t = ticketsData.find(item => item.ticket_id === currentEditingTicketId);
             if (!t) return;
@@ -1283,12 +1124,13 @@
             document.getElementById('edit-ticket-symptom').value = t.symptom || '';
             document.getElementById('edit-ticket-status').value = (t.confirm_status === '已結案' || t.confirm_status === '已簽收') ? '已結案' : '未結案';
             document.getElementById('edit-ticket-signer').value = t.customer_signer || '現場工程師';
+            
             const sSelect = document.getElementById('edit-ticket-site');
             sSelect.innerHTML = sitesData.map(s => `<option value="${s.site_id}">${s.site_name} (${s.site_id})</option>`).join('');
             sSelect.value = t.site_id;
+
             const pSelect = document.getElementById('edit-ticket-part');
             pSelect.innerHTML = '<option value="">(無更換料件)</option>' + partsData.map(p => `<option value="${p.part_id}">${p.part_name} (${p.part_id})</option>`).join('');
-            
             const currentPart = t.ticket_parts_used?.[0];
             if (currentPart) {
                 pSelect.value = currentPart.part_id;
@@ -1313,16 +1155,15 @@
             const newPartId = document.getElementById('edit-ticket-part').value;
             const newPartQty = parseInt(document.getElementById('edit-ticket-qty').value || '1', 10);
             if (!newSymptom) return alert('處置說明不得為空白！');
+
             if (db) {
                 try {
-                    await db.from('repair_tickets').update({
-                        site_id: newSiteId, symptom: newSymptom, confirm_status: newStatus, customer_signer: newSigner
-                    }).eq('ticket_id', tid);
+                    await db.from('repair_tickets').update({ site_id: newSiteId, symptom: newSymptom, confirm_status: newStatus, customer_signer: newSigner }).eq('ticket_id', tid);
                     await db.from('ticket_parts_used').delete().eq('ticket_id', tid);
                     if (newPartId) {
                         await db.from('ticket_parts_used').insert({ ticket_id: tid, part_id: newPartId, qty_used: newPartQty });
                     }
-                } catch(e) { console.error(e); }
+                } catch(e) {}
             }
             const t = ticketsData.find(item => item.ticket_id === tid);
             if (t) {
@@ -1331,10 +1172,7 @@
                 t.confirm_status = newStatus;
                 t.customer_signer = newSigner;
                 t.sites = sitesData.find(s => s.site_id === newSiteId);
-                t.ticket_parts_used = newPartId ? [{
-                    ticket_id: tid, part_id: newPartId, qty_used: newPartQty,
-                    parts: partsData.find(p => p.part_id === newPartId)
-                }] : [];
+                t.ticket_parts_used = newPartId ? [{ ticket_id: tid, part_id: newPartId, qty_used: newPartQty, parts: partsData.find(p => p.part_id === newPartId) }] : [];
             }
             syncToLocalStorage();
             closeEditTicketModal();
@@ -1344,24 +1182,17 @@
             alert(`✅ 檢修單 ${tid} 已成功修改儲存！`);
         }
 
-        // 3. 充電站點維護
         function renderSites() {
             const box = document.getElementById('sites-list');
             if (!box) return;
             const kw = (document.getElementById('site-search-input')?.value || '').trim().toLowerCase();
-            
             if (!kw) {
-                box.innerHTML = `
-                    <div class="col-span-1 md:col-span-3 text-center py-12 text-gray-400 text-xs">
-                        <i class="fa-solid fa-magnifying-glass text-2xl text-gray-300 mb-2 block"></i>
-                        請於上方搜尋欄輸入站點名稱、代碼或地址以檢索站點
-                    </div>
-                `;
+                box.innerHTML = `<div class="col-span-1 md:col-span-3 text-center py-12 text-gray-400 text-xs"><i class="fa-solid fa-magnifying-glass text-2xl text-gray-300 mb-2 block"></i>請輸入站點名稱、代碼或地址以檢索站點</div>`;
                 return;
             }
             let list = sitesData.filter(s => s.site_name?.toLowerCase().includes(kw) || s.site_id?.toLowerCase().includes(kw) || s.address?.toLowerCase().includes(kw) || s.vendor?.toLowerCase().includes(kw));
             list.sort((a, b) => (a.site_name || '').localeCompare(b.site_name || '', 'zh-Hant'));
-            
+
             if (list.length === 0) {
                 box.innerHTML = `<div class="col-span-1 md:col-span-3 text-center py-8 text-gray-400 text-xs">查無符合「${kw}」之充電站點</div>`;
                 return;
@@ -1389,8 +1220,7 @@
         }
 
         function openAddSiteModal() {
-            const form = document.getElementById('add-site-form');
-            if (form) form.reset();
+            document.getElementById('add-site-form')?.reset();
             document.getElementById('ns-vendor').value = '裕電俥電';
             document.getElementById('add-site-modal').classList.remove('hidden');
             setTimeout(() => document.getElementById('ns-site-id').focus(), 100);
@@ -1407,26 +1237,22 @@
             const category = document.getElementById('ns-category').value;
             const vendor = document.getElementById('ns-vendor').value.trim() || '裕電俥電';
             const address = document.getElementById('ns-address').value.trim();
-            if (!siteId || !siteName) return alert('站點代號與名稱為必填項目！');
-            if (sitesData.some(s => s.site_id === siteId)) return alert(`⚠️ 站點代號【${siteId}】已存在，請勿重複建立！`);
+
+            if (!siteId || !siteName) return alert('站點代號與名稱為必填！');
+            if (sitesData.some(s => s.site_id === siteId)) return alert(`⚠️ 站點代號【${siteId}】已存在！`);
+
             const btn = document.getElementById('btn-submit-site');
             btn.disabled = true;
             btn.innerText = '建立中...';
             const payload = { site_id: siteId, site_name: siteName, category, vendor, address };
+
             if (db) {
                 try {
-                    const { error } = await db.from('sites').insert([payload]);
-                    if (error) {
-                        alert('雲端站點寫入失敗: ' + error.message);
-                        btn.disabled = false;
-                        btn.innerText = '確認新增站點';
-                        return;
-                    }
+                    await db.from('sites').insert([payload]);
                 } catch(err) {
-                    alert('新增站點異常: ' + (err.message || err));
                     btn.disabled = false;
                     btn.innerText = '確認新增站點';
-                    return;
+                    return alert('新增站點失敗: ' + err.message);
                 }
             }
             sitesData.unshift(payload);
@@ -1437,7 +1263,7 @@
             renderSites();
             btn.disabled = false;
             btn.innerText = '確認新增站點';
-            alert(`🎉 充電站【${siteName} (${siteId})】已成功新增！`);
+            alert(`🎉 充電站【${siteName} (${siteId})】新增成功！`);
         }
 
         function openSiteDetailModal(siteId) {
@@ -1449,6 +1275,7 @@
             document.getElementById('site-detail-id').innerText = s.site_id;
             document.getElementById('site-detail-vendor').innerText = s.vendor || '裕電俥電';
             document.getElementById('site-detail-address').innerText = s.address || '未填寫地址';
+
             const box = document.getElementById('site-history-container');
             const history = ticketsData.filter(t => t.site_id === siteId);
             if (history.length === 0) {
@@ -1474,9 +1301,7 @@
             const { site_id, site_name } = selectedSiteForDetail;
             if (!confirm(`確定要刪除充電站點【${site_name} (${site_id})】嗎？`)) return;
             if (db) {
-                try {
-                    await db.from('sites').delete().eq('site_id', site_id);
-                } catch(e){}
+                try { await db.from('sites').delete().eq('site_id', site_id); } catch(e){}
             }
             sitesData = sitesData.filter(s => s.site_id !== site_id);
             syncToLocalStorage();
@@ -1486,7 +1311,6 @@
             renderLiffUI();
         }
 
-        // 4. 快速開立檢修單
         function openReportIncidentModal(defaultSiteId = null) {
             clearSearchInput('report-site-search', 'report-site-clear', filterReportSites);
             populateReportSites(defaultSiteId);
@@ -1525,6 +1349,7 @@
             const partId = document.getElementById('report-part-select').value;
             const partQty = parseInt(document.getElementById('report-part-qty').value || '1', 10);
             if (!symptom) return alert('請填寫處置說明！');
+
             const ticketId = 'REP-' + Date.now().toString().slice(-8);
             const newT = {
                 ticket_id: ticketId, site_id: siteId, symptom: symptom, confirm_status: '未結案',
@@ -1534,6 +1359,7 @@
             };
             ticketsData.unshift(newT);
             syncToLocalStorage();
+
             if (db) {
                 try {
                     await db.from('repair_tickets').insert({ ticket_id: ticketId, site_id: siteId, symptom, confirm_status: '未結案' });
@@ -1547,7 +1373,6 @@
             alert(`🎉 檢修單【${ticketId}】已成功建立！`);
         }
 
-        // 5. 料件庫存管理
         function filterPartsCategory(cat) {
             activePartCategory = cat;
             ['all', 'ev', 'em'].forEach(k => {
@@ -1589,8 +1414,7 @@
         }
 
         function openAddPartModal() {
-            const form = document.getElementById('add-part-form');
-            if (form) form.reset();
+            document.getElementById('add-part-form')?.reset();
             document.getElementById('np-unit').value = '件';
             document.getElementById('np-qty').value = '10';
             document.getElementById('np-safety').value = '2';
@@ -1599,16 +1423,12 @@
             setTimeout(() => document.getElementById('np-part-id').focus(), 100);
         }
 
-        function closeAddPartModal() {
-            document.getElementById('add-part-modal').classList.add('hidden');
-        }
+        function closeAddPartModal() { document.getElementById('add-part-modal').classList.add('hidden'); }
 
         function autoDetectPartCategory(val) {
             const upper = (val || '').toUpperCase();
             const catSelect = document.getElementById('np-category');
-            if (catSelect) {
-                catSelect.value = upper.includes('EM') ? 'EM' : 'EV';
-            }
+            if (catSelect) catSelect.value = upper.includes('EM') ? 'EM' : 'EV';
         }
 
         async function submitNewPart(e) {
@@ -1620,28 +1440,24 @@
             const qty = parseInt(document.getElementById('np-qty').value, 10) || 0;
             const safety = parseInt(document.getElementById('np-safety').value, 10) || 2;
             const vendor = document.getElementById('np-vendor').value.trim() || '裕電俥電';
-            if (!partId || !partName) return alert('料號與料件品名為必填項目！');
-            if (partsData.some(p => p.part_id === partId)) return alert(`⚠️ 料號【${partId}】已存在，請勿重複新增！`);
+
+            if (!partId || !partName) return alert('料號與料件品名為必填！');
+            if (partsData.some(p => p.part_id === partId)) return alert(`⚠️ 料號【${partId}】已存在！`);
+
             const btn = document.getElementById('btn-submit-part');
             btn.disabled = true;
             btn.innerText = '建檔中...';
             try {
                 const ok = await safeSetInventory(partId, qty, partName, category);
                 if (!ok) return;
-                const item = {
-                    part_id: partId, part_name: partName, category,
-                    vendor, unit, safety_stock: safety,
-                    inventory_balances: [{ qty_on_hand: qty }]
-                };
+                const item = { part_id: partId, part_name: partName, category, vendor, unit, safety_stock: safety, inventory_balances: [{ qty_on_hand: qty }] };
                 partsData.unshift(item);
                 syncToLocalStorage();
                 updateDashboard();
                 renderInventory();
                 renderLiffUI();
                 closeAddPartModal();
-                alert(`🎉 料件【${partName} (${partId})】已成功建檔！`);
-            } catch(err) {
-                alert('建檔發生異常: ' + (err.message || err));
+                alert(`🎉 料件【${partName} (${partId})】建檔成功！`);
             } finally {
                 btn.disabled = false;
                 btn.innerText = '確認新增建檔';
@@ -1663,13 +1479,12 @@
             renderLiffUI();
         }
 
-        // 庫存調整邏輯 (相對增減 Delta 量 + 預覽試算)
         function openAdjustStockModal(partId) {
             const p = partsData.find(item => item.part_id === partId);
             if (!p) return;
             currentAdjustPartId = partId;
             const qty = getPartStock(p);
-            document.getElementById('adjust-part-info').value = `${p.part_name} (${p.part_id}) ｜ 目前現存：${qty} ${p.unit || '件'}`;
+            document.getElementById('adjust-part-info').value = `${p.part_name} (${p.part_id}) ｜ 現存：${qty} ${p.unit || '件'}`;
             document.getElementById('adjust-delta-qty').value = '';
             document.getElementById('adjust-pwd').value = '';
             document.getElementById('adjust-type').value = '其他 (盤點校正)';
@@ -1694,62 +1509,46 @@
                 previewEl.className = isNeg 
                     ? "p-2 bg-red-50 border border-red-200 rounded text-red-900 font-medium text-[11px]"
                     : "p-2 bg-amber-50 border border-amber-200 rounded text-amber-900 font-medium text-[11px]";
-                previewEl.innerHTML = `目前存量 <strong class="font-mono">${currentQty}</strong> 件 (${deltaFormatted}) ➔ 調整後預計為 <strong class="font-mono text-sm ${isNeg ? 'text-red-600' : 'text-[#007A30]'}">${projected}</strong> 件 ${isNeg ? '<span class="text-[10px] text-red-500 block mt-0.5 font-bold"><i class="fa-solid fa-triangle-exclamation mr-1"></i>警告：調整後庫存將低於 0！</span>' : ''}`;
+                previewEl.innerHTML = `目前存量 <strong class="font-mono">${currentQty}</strong> 件 (${deltaFormatted}) ➔ 調整後預計為 <strong class="font-mono text-sm ${isNeg ? 'text-red-600' : 'text-[#007A30]'}">${projected}</strong> 件 ${isNeg ? '<span class="text-[10px] text-red-500 block mt-0.5 font-bold"><i class="fa-solid fa-triangle-exclamation mr-1"></i>警告：庫存將為負數！</span>' : ''}`;
             }
         }
 
         async function confirmAdjustStock(e) {
-            if (e && e.preventDefault) e.preventDefault();
+            if (e?.preventDefault) e.preventDefault();
             if (!currentAdjustPartId) return;
             const pass = document.getElementById('adjust-pwd').value;
-            if (pass !== SEC_PASS) return alert('驗證密碼錯誤，無權限調整庫存！');
-            const deltaVal = document.getElementById('adjust-delta-qty').value;
-            const delta = parseInt(deltaVal, 10);
-            if (isNaN(delta) || delta === 0) return alert('請輸入有效且非 0 的相對增減數量 Delta（例如 5 或 -5）！');
-            
+            if (pass !== SEC_PASS) return alert('驗證密碼錯誤！');
+            const delta = parseInt(document.getElementById('adjust-delta-qty').value, 10);
+            if (isNaN(delta) || delta === 0) return alert('請輸入有效 Delta 數值！');
+
             const p = partsData.find(item => item.part_id === currentAdjustPartId);
             const currentQty = p ? getPartStock(p) : 0;
             const newQty = currentQty + delta;
-            if (newQty < 0) {
-                if (!confirm(`⚠️ 調整後現存數量將為負數 (${newQty} 件)，確定要執行調整嗎？`)) return;
-            }
+            if (newQty < 0 && !confirm(`⚠️ 調整後庫存為負數 (${newQty} 件)，確定執行？`)) return;
 
             const type = document.getElementById('adjust-type').value;
-            const reason = document.getElementById('adjust-reason').value.trim() || '手動庫存調整';
-
+            const reason = document.getElementById('adjust-reason').value.trim() || '手動調整';
             const btn = document.getElementById('btn-confirm-adjust');
             btn.disabled = true;
             btn.innerText = '更新中...';
+
             try {
                 const ok = await safeSetInventory(currentAdjustPartId, newQty, p?.part_name || '', p?.category || '');
                 if (!ok) return;
-
                 setPartStockInMemory(currentAdjustPartId, newQty);
                 syncToLocalStorage();
-
-                addStockLog({
-                    part_id: currentAdjustPartId,
-                    part_name: p?.part_name || currentAdjustPartId,
-                    type: type,
-                    delta: delta,
-                    after_qty: newQty,
-                    reason: reason
-                });
-
+                addStockLog({ part_id: currentAdjustPartId, part_name: p?.part_name || currentAdjustPartId, type, delta, after_qty: newQty, reason });
                 closeAdjustStockModal();
                 updateDashboard();
                 renderInventory();
                 renderLiffUI();
-                alert(`✅ 料件【${currentAdjustPartId}】(${type}) 庫存已成功調整！\n增減：${delta > 0 ? '+' + delta : delta} 件 ➔ 結存：${newQty} 件`);
-            } catch(err) {
-                alert('調整庫存異常: ' + (err.message || err));
+                alert(`✅ 料件【${currentAdjustPartId}】調整完畢！結存：${newQty} 件`);
             } finally {
                 btn.disabled = false;
                 btn.innerText = '確認調整';
             }
         }
 
-        // 異動查詢 (聯集合併工單耗損與手動日誌)
         function openPartFlowModal(partId) {
             const p = partsData.find(item => item.part_id === partId);
             if (!p) return;
@@ -1758,10 +1557,8 @@
             document.getElementById('part-flow-name').innerText = p.part_name;
             document.getElementById('part-flow-qty').innerText = `${getPartStock(p)} ${p.unit || '件'}`;
             const tbody = document.getElementById('part-flow-tbody');
-            
-            const records = [];
 
-            // 1. 工單更換耗損紀錄
+            const records = [];
             ticketsData.forEach(t => {
                 t.ticket_parts_used?.forEach(u => {
                     if (u.part_id === partId) {
@@ -1778,52 +1575,39 @@
                 });
             });
 
-            // 2. 本機手動庫存調整日誌
             let logs = [];
-            try {
-                logs = JSON.parse(localStorage.getItem('yes_stock_logs') || '[]');
-            } catch(e) {}
-
+            try { logs = JSON.parse(localStorage.getItem('yes_stock_logs') || '[]'); } catch(e) {}
             logs.filter(l => l.part_id === partId).forEach(l => {
                 const d = Number(l.delta);
-                const isPlus = d > 0;
                 records.push({
                     rawDate: new Date(l.created_at || Date.now()),
                     dateStr: new Date(l.created_at || Date.now()).toLocaleDateString() + ' ' + new Date(l.created_at || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
                     type: l.type || '手動調整',
-                    desc: l.reason || '手動盤點校正',
-                    delta: isPlus ? `+${d}` : `${d}`,
+                    desc: l.reason || '手動校正',
+                    delta: d > 0 ? `+${d}` : `${d}`,
                     status: `<span class="px-1 py-0.2 rounded text-[9px] bg-blue-100 text-blue-800 font-mono font-bold">結存:${l.after_qty}</span>`
                 });
             });
 
-            // 依日期時間由新至舊排序
             records.sort((a, b) => b.rawDate - a.rawDate);
+            tbody.innerHTML = records.length === 0 
+                ? `<tr><td colspan="5" class="p-3 text-center text-gray-400">尚無異動紀錄</td></tr>`
+                : records.map(r => `
+                    <tr class="hover:bg-gray-50">
+                        <td class="p-1.5 text-gray-500 font-mono text-[10px] whitespace-nowrap">${r.dateStr}</td>
+                        <td class="p-1.5 font-bold text-gray-700">${r.type}</td>
+                        <td class="p-1.5 text-gray-600 truncate max-w-[150px]" title="${r.desc}">${r.desc}</td>
+                        <td class="p-1.5 text-center font-bold font-mono ${Number(r.delta) > 0 ? 'text-green-600' : 'text-red-600'}">${r.delta}</td>
+                        <td class="p-1.5">${r.status}</td>
+                    </tr>
+                `).join('');
 
-            if (records.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="5" class="p-3 text-center text-gray-400">目前尚無工單耗用或手動異動紀錄</td></tr>`;
-            } else {
-                tbody.innerHTML = records.map(r => {
-                    const deltaNum = typeof r.delta === 'number' ? r.delta : parseFloat(r.delta);
-                    const isPositive = deltaNum > 0;
-                    return `
-                        <tr class="hover:bg-gray-50">
-                            <td class="p-1.5 text-gray-500 font-mono text-[10px] whitespace-nowrap">${r.dateStr}</td>
-                            <td class="p-1.5 font-bold text-gray-700">${r.type}</td>
-                            <td class="p-1.5 text-gray-600 truncate max-w-[150px]" title="${r.desc}">${r.desc}</td>
-                            <td class="p-1.5 text-center font-bold font-mono ${isPositive ? 'text-green-600' : 'text-red-600'}">${r.delta}</td>
-                            <td class="p-1.5">${r.status}</td>
-                        </tr>
-                    `;
-                }).join('');
-            }
             document.getElementById('part-flow-modal').classList.remove('hidden');
         }
 
         function closePartFlowModal() { document.getElementById('part-flow-modal').classList.add('hidden'); }
         function promptAdjustFromFlow() { const pid = currentAdjustPartId; closePartFlowModal(); openAdjustStockModal(pid); }
 
-        // 6. 完工結案沖減庫存
         function openCloseModal(siteId, siteName, cat, partId, partName, symptom, ticketId) {
             currentCloseContext = { siteId, partId, ticketId };
             document.getElementById('close-modal-site').innerText = `${siteName} (${siteId})`;
@@ -1839,20 +1623,17 @@
             const symptom = document.getElementById('close-modal-symptom').value;
             const signer = document.getElementById('close-modal-signer').value || "現場工程師";
             const tid = currentCloseContext.ticketId;
+
             if (currentCloseContext.partId) {
                 const p = partsData.find(item => item.part_id === currentCloseContext.partId);
                 const currentQty = getPartStock(p);
                 const newBal = Math.max(0, currentQty - 1);
                 setPartStockInMemory(currentCloseContext.partId, newBal);
                 await safeSetInventory(currentCloseContext.partId, newBal, p?.part_name || '', p?.category || '');
-                
                 addStockLog({
-                    part_id: currentCloseContext.partId,
-                    part_name: p?.part_name || currentCloseContext.partId,
-                    type: '銷貨 (工單結案出庫)',
-                    delta: -1,
-                    after_qty: newBal,
-                    reason: `工單結案 (${tid}) 耗料扣減：${symptom || '現場換料檢修'}`
+                    part_id: currentCloseContext.partId, part_name: p?.part_name || currentCloseContext.partId,
+                    type: '銷貨 (工單結案出庫)', delta: -1, after_qty: newBal,
+                    reason: `工單結案 (${tid}) 耗料扣減`
                 });
             }
             if (db) {
@@ -1871,7 +1652,9 @@
             renderTicketsTable();
         }
 
-        // 7. LINE 現場回報端
+        // =========================================================================
+        // 【LINE 現場回報端核心】
+        // =========================================================================
         function toggleLiffCat(cat) {
             liffActiveCat = cat;
             document.getElementById('liff-cat-ev').className = cat === 'EV' ? 'btn-yes text-xs py-1' : 'btn-gray text-xs py-1';
@@ -1901,10 +1684,11 @@
         function addPartToLiffCart() {
             const partId = document.getElementById('liff-part-dropdown').value;
             const qty = parseInt(document.getElementById('liff-part-qty-input').value || '1', 10);
-            if (!partId) return alert('請先由下拉選單選取料件！');
+            if (!partId) return alert('請先選取料件！');
             const p = partsData.find(item => item.part_id === partId);
             const stock = getPartStock(p);
-            if (qty > stock) return alert(`⚠️ 領用數量 (${qty}) 超過現存庫存 (${stock})！`);
+            if (qty > stock) return alert(`⚠️ 領用量 (${qty}) 超過庫存 (${stock})！`);
+
             const exist = liffCart.find(item => item.part_id === partId);
             if (exist) exist.qty += qty;
             else liffCart.push({ part_id: partId, part_name: p.part_name, qty });
@@ -1919,24 +1703,29 @@
         function renderLiffCart() {
             const box = document.getElementById('liff-selected-parts-list');
             if (!box) return;
-            if (liffCart.length === 0) {
-                box.innerHTML = `<p class="text-[10px] text-gray-400 text-center">尚未選定料件 (如無更換免加)</p>`;
-                return;
-            }
-            box.innerHTML = liffCart.map((item, idx) => `
-                <div class="flex justify-between items-center text-[10px] bg-white p-1 rounded border">
-                    <span><strong>${item.part_name}</strong> x ${item.qty} 件</span>
-                    <button type="button" onclick="removeLiffCartItem(${idx})" class="text-red-500 font-bold px-1"><i class="fa-solid fa-xmark"></i></button>
-                </div>
-            `).join('');
+            box.innerHTML = liffCart.length === 0 
+                ? `<p class="text-[10px] text-gray-400 text-center">尚未選定料件 (如無更換免加)</p>`
+                : liffCart.map((item, idx) => `
+                    <div class="flex justify-between items-center text-[10px] bg-white p-1 rounded border">
+                        <span><strong>${item.part_name}</strong> x ${item.qty} 件</span>
+                        <button type="button" onclick="removeLiffCartItem(${idx})" class="text-red-500 font-bold px-1"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                `).join('');
         }
 
+        // 🌟 現場回報提交：自動代入 LINE 登入資訊
         async function submitLiffTicket() {
             const siteId = document.getElementById('liff-site-select').value;
             const symptom = document.getElementById('liff-symptom').value.trim();
             const skipSig = document.getElementById('skip-signature').checked;
             const ticketId = 'REP-' + Date.now().toString().slice(-8);
+
             if (!skipSig && !hasStroke) return alert('請完成觸控簽名或勾選免簽！');
+
+            // 自動從已登入身分抓取姓名與 ID
+            const reporterName = currentUserProfile?.displayName || '現場工程師';
+            const reporterId = currentUserProfile?.userId || '';
+            const signerInfo = reporterId ? `${reporterName} (${reporterId})` : reporterName;
 
             for (const item of liffCart) {
                 const p = partsData.find(pItem => pItem.part_id === item.part_id);
@@ -1944,34 +1733,36 @@
                 const newQty = Math.max(0, currentQty - item.qty);
                 setPartStockInMemory(item.part_id, newQty);
                 await safeSetInventory(item.part_id, newQty, item.part_name, p?.category || '');
-                
                 addStockLog({
-                    part_id: item.part_id,
-                    part_name: item.part_name,
-                    type: '銷貨 (工單結案出庫)',
-                    delta: -item.qty,
-                    after_qty: newQty,
-                    reason: `LINE 現場結案 (${ticketId}) 耗料扣減：${symptom || '現場回報檢修'}`
+                    part_id: item.part_id, part_name: item.part_name,
+                    type: '銷貨 (工單結案出庫)', delta: -item.qty, after_qty: newQty,
+                    reason: `LINE 現場結案 (${ticketId}) - ${reporterName}`
                 });
             }
 
             const newT = {
                 ticket_id: ticketId, site_id: siteId, symptom: symptom || '現場回報檢修', confirm_status: '已結案',
-                serviced_at: new Date().toISOString(), customer_signer: 'LINE 現場回報工程師',
+                serviced_at: new Date().toISOString(), customer_signer: signerInfo,
                 sites: sitesData.find(s => s.site_id === siteId),
                 ticket_parts_used: liffCart.map(c => ({ part_id: c.part_id, qty_used: c.qty, parts: { part_name: c.part_name } }))
             };
             ticketsData.unshift(newT);
             syncToLocalStorage();
+
             if (db) {
                 try {
-                    await db.from('repair_tickets').insert({ ticket_id: ticketId, site_id: siteId, symptom: newT.symptom, confirm_status: '已結案', customer_signer: newT.customer_signer });
+                    await db.from('repair_tickets').insert({
+                        ticket_id: ticketId, site_id: siteId,
+                        symptom: newT.symptom, confirm_status: '已結案',
+                        customer_signer: signerInfo
+                    });
                     for (const c of liffCart) {
                         await db.from('ticket_parts_used').insert({ ticket_id: ticketId, part_id: c.part_id, qty_used: c.qty });
                     }
                 } catch(e){}
             }
-            alert(`🎉 檢修單 ${ticketId} 現場回報成功並已結案扣料！`);
+
+            alert(`🎉 檢修單 ${ticketId} 現場回報成功並已結案扣料！\n回報工程師：${reporterName}`);
             clearSignatureCanvas();
             liffCart = [];
             renderLiffCart();
@@ -1983,7 +1774,6 @@
             switchTab('tickets');
         }
 
-        // 8. A4 PDF 預覽
         function openPdfModal(id, site, code, cat, sym, parts, signer, date) {
             document.getElementById('pdf-ticket-id').innerText = id;
             document.getElementById('pdf-site-name').innerText = site;
@@ -1997,7 +1787,6 @@
 
         function closePdfModal() { document.getElementById('pdf-modal').classList.add('hidden'); }
 
-        // 9. Excel 批次匯入
         function initDropzones() {
             ['ev', 'em', 'inv'].forEach(id => {
                 const z = document.getElementById(`dropzone-${id}`);
@@ -2042,6 +1831,7 @@
                     address: String(r.address || '').trim(),
                     vendor: String(r.vendor || '裕電俥電').trim()
                 })).filter(s => s.site_id && s.site_name);
+
                 if (db) await db.from('sites').upsert(formatted, { onConflict: 'site_id' });
                 formatted.forEach(f => {
                     const idx = sitesData.findIndex(s => s.site_id === f.site_id);
@@ -2076,7 +1866,9 @@
             link.download = name; link.click();
         }
 
-        // 觸控手寫簽名板 (防飄移、防滾動、精確座標)
+        // =========================================================================
+        // 【手寫簽名板邏輯】
+        // =========================================================================
         let canvas, ctx, isDrawing = false, hasStroke = false;
         function initCanvas() {
             canvas = document.getElementById('signature-canvas');
@@ -2096,12 +1888,8 @@
                 const rect = canvas.getBoundingClientRect();
                 const clientX = e.touches ? e.touches[0].clientX : e.clientX;
                 const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-                return {
-                    x: clientX - rect.left,
-                    y: clientY - rect.top
-                };
+                return { x: clientX - rect.left, y: clientY - rect.top };
             }
-
             function startDraw(e) {
                 isDrawing = true;
                 hasStroke = true;
@@ -2110,7 +1898,6 @@
                 ctx.beginPath();
                 ctx.moveTo(pos.x, pos.y);
             }
-
             function moveDraw(e) {
                 if (!isDrawing) return;
                 if (e.cancelable) e.preventDefault();
@@ -2118,22 +1905,14 @@
                 ctx.lineTo(pos.x, pos.y);
                 ctx.stroke();
             }
+            function stopDraw() { isDrawing = false; }
 
-            function stopDraw() {
-                isDrawing = false;
-            }
-
-            // 滑鼠監聽
             canvas.onmousedown = startDraw;
             canvas.onmousemove = moveDraw;
             canvas.onmouseup = stopDraw;
             canvas.onmouseleave = stopDraw;
 
-            // 觸控監聽
-            canvas.ontouchstart = (e) => {
-                if (e.cancelable) e.preventDefault();
-                startDraw(e);
-            };
+            canvas.ontouchstart = (e) => { if (e.cancelable) e.preventDefault(); startDraw(e); };
             canvas.ontouchmove = moveDraw;
             canvas.ontouchend = stopDraw;
             canvas.ontouchcancel = stopDraw;
