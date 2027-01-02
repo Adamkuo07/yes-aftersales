@@ -310,13 +310,13 @@
                         <label class="font-bold text-gray-700 block">3. 處置說明</label>
                         <textarea id="liff-symptom" rows="2" class="input-box" placeholder="請輸入檢修處置說明..."></textarea>
                     </div>
-                                        <div class="space-y-1 border-t pt-2">
+                    <div class="space-y-1 border-t pt-2">
                         <div class="flex justify-between items-center">
                             <label class="font-bold text-gray-700">4. 顧客簽名</label>
                             <button type="button" onclick="clearSignatureCanvas()" class="text-[10px] text-red-500 font-bold">清除重簽</button>
                         </div>
-                        <!-- 🚀 這裡的 h-20 已經改為 h-50，高度拉高 2.5 倍，簽名更順手 -->
-                        <div class="relative bg-white border rounded-lg h-50 overflow-hidden flex items-center justify-center">
+                        <!-- 🚀 關鍵修復：改用 style="height: 200px;" 完美解決 Tailwind 沒有內建 h-50 的 Bug -->
+                        <div class="relative bg-white border rounded-lg overflow-hidden flex items-center justify-center" style="height: 200px;">
                             <canvas id="signature-canvas" style="touch-action: none;" class="absolute top-0 left-0 w-full h-full cursor-crosshair"></canvas>
                             <span id="canvas-placeholder" class="text-[10px] text-gray-400 pointer-events-none select-none">觸控手寫簽名（寬敞手寫區）</span>
                         </div>
@@ -325,6 +325,7 @@
                             <label for="skip-signature" class="text-[10px] text-gray-500">顧客不在場 / 免簽結案</label>
                         </div>
                     </div>
+
                     <button type="button" onclick="submitLiffTicket()" class="btn-yes w-full py-2 text-xs shadow">
                         <i class="fa-solid fa-check-circle mr-1"></i> 完工結案並沖減庫存
                     </button>
